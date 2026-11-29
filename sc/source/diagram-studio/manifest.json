@@ -1,0 +1,8 @@
+{
+  "id": "diagram-studio",
+  "name": "Diagram Studio",
+  "version": "1.1.0",
+  "api": 1,
+  "description": "Diagram and flowchart editor with multiple diagrams and full symbol palette",
+  "entry": "web/index.html"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "qr-studio",
+  "name": "QR Studio",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "QR Studio offline plugin for MySuite",
+  "entry": "web/index.html"
+}

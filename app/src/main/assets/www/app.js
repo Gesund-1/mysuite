@@ -4,3 +4,4 @@ function render(){let list=[];try{list=JSON.parse(MySuite.plugins())||[]}catch(e
 function updateOne(id){if(confirm('Pilih ZIP versi baru untuk plugin '+id+'?'))MySuite.updatePlugin(id)}
 function removeOne(id,name){if(confirm('Hapus plugin '+name+' dari MySuite?'))MySuite.deletePlugin(id)}
 render();
+window.addEventListener('load',()=>{const splash=document.getElementById('app-loading');if(splash){splash.classList.add('hide');setTimeout(()=>splash.remove(),450)}});

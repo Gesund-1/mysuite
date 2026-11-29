@@ -1,0 +1,8 @@
+{
+  "id": "calendar-planner",
+  "name": "Calendar Planner",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "Calendar Planner offline plugin for MySuite",
+  "entry": "web/index.html"
+}

@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyVault</title>
+
+
+  <style>
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #0f1115;
+  --bg-soft: #171a21;
+  --panel: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #e8eaed;
+  --text-dim: #9aa0a6;
+  --accent: #7c8bff;
+  --accent-soft: rgba(124, 139, 255, 0.15);
+  --danger: #ff5c72;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --radius: 14px;
+}
+
+[data-theme="light"] {
+  --bg: #f4f6fb;
+  --bg-soft: #ffffff;
+  --panel: rgba(0, 0, 0, 0.03);
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #1a1d24;
+  --text-dim: #5f6673;
+  --accent: #4f5dff;
+  --accent-soft: rgba(79, 93, 255, 0.12);
+  --danger: #e23e57;
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: "Inter", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  min-height: 100vh;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* ============================================
+   SIDEBAR
+   ============================================ */
+.sidebar {
+  width: 230px;
+  padding: 22px 16px;
+  background: var(--bg-soft);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.15rem;
+  padding: 0 6px;
+}
+.brand i { color: var(--accent); }
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-btn,
+.theme-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-family: inherit;
+  text-align: left;
+  transition: all 0.2s;
+}
+.nav-btn:hover,
+.theme-btn:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+.nav-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.theme-btn {
+  margin-top: auto;
+  border-color: var(--border);
+}
+
+/* ============================================
+   MAIN
+   ============================================ */
+.main {
+  flex: 1;
+  padding: 32px 40px;
+  overflow-y: auto;
+  max-height: 100vh;
+}
+
+.view { display: none; }
+.view.active { display: block; animation: fade 0.35s ease; }
+
+@keyframes fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.view-head { margin-bottom: 22px; }
+.view-head h1 { font-size: 1.7rem; }
+.view-head p { color: var(--text-dim); font-size: 0.9rem; margin-top: 4px; }
+
+/* ============================================
+   FORM CARD
+   ============================================ */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow);
+}
+
+.form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.form-card input,
+.form-card textarea,
+.form-card select {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border 0.2s;
+}
+.form-card input:focus,
+.form-card textarea:focus,
+.form-card select:focus { border-color: var(--accent); }
+
+.form-card textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+.form-card .row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.form-card .row select { flex: 1; }
+
+button[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: transform 0.15s, filter 0.2s;
+}
+button[type="submit"]:hover { filter: brightness(1.1); }
+button[type="submit"]:active { transform: scale(0.97); }
+button[type="submit"]:disabled { opacity: 0.7; cursor: not-allowed; }
+
+/* ============================================
+   FILTER CHIPS
+   ============================================ */
+.filter-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.chip {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.chip:hover { color: var(--text); }
+.chip.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ============================================
+   GRID & CARDS
+   ============================================ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.item-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: transform 0.2s, border 0.2s, box-shadow 0.2s;
+  position: relative;
+  animation: fade 0.3s ease;
+}
+.item-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.item-card h3 {
+  font-size: 1rem;
+  margin-bottom: 6px;
+  word-break: break-word;
+}
+.item-card p {
+  font-size: 0.86rem;
+  color: var(--text-dim);
+  line-height: 1.45;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.item-card .meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+.tag {
+  display: inline-block;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.card-actions {
+  display: flex;
+  gap: 6px;
+}
+.icon-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: 8px;
+  padding: 5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: all 0.2s;
+}
+.icon-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+/* ============================================
+   BOOKMARK CARD
+   ============================================ */
+.bm-card { cursor: pointer; }
+.bm-card .favicon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--bg-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-right: 8px;
+}
+.bm-card .favicon img { width: 100%; height: 100%; object-fit: cover; }
+.bm-card .url {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 4px;
+}
+
+/* ============================================
+   IFRAME PANEL
+   ============================================ */
+.iframe-panel {
+  position: fixed;
+  inset: 24px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  overflow: hidden;
+  animation: fade 0.3s ease;
+}
+.iframe-panel.hidden { display: none; }
+
+.iframe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.iframe-head span {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 70%;
+}
+.iframe-actions { display: flex; gap: 8px; }
+.iframe-actions a,
+.iframe-actions button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.iframe-actions a:hover,
+.iframe-actions button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.iframe-body {
+  flex: 1;
+  position: relative;
+}
+.iframe-body iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #fff;
+}
+
+.iframe-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--bg-soft);
+  text-align: center;
+  padding: 30px;
+}
+.iframe-fallback.hidden { display: none; }
+.iframe-fallback i { width: 46px; height: 46px; color: var(--danger); }
+.iframe-fallback p { color: var(--text-dim); max-width: 340px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* ============================================
+   READ LATER (READER MODE)
+   ============================================ */
+.reader-body {
+  overflow-y: auto;
+  background: var(--bg);
+  padding: 40px 20px;
+}
+
+.reader-content {
+  max-width: 700px;
+  margin: 0 auto;
+  font-family: Georgia, serif;
+  line-height: 1.8;
+  color: var(--text);
+}
+
+.reader-content h1 {
+  font-family: 'Inter', sans-serif;
+  font-size: 2rem;
+  margin-bottom: 20px;
+  line-height: 1.3;
+}
+
+.reader-content div {
+  font-size: 1.05rem;
+  white-space: pre-wrap;
+  text-align: justify;
+}
+
+/* ============================================
+   TOAST
+   ============================================ */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  z-index: 200;
+  animation: slideIn 0.3s ease;
+}
+.toast.hidden { display: none; }
+.toast.error { background: var(--danger); }
+
+@keyframes slideIn {
+  from { transform: translateX(80px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* ============================================
+   RESPONSIVE (MOBILE FIX)
+   ============================================ */
+@media (max-width: 720px) {
+  body { 
+    flex-direction: column; 
+  }
+  
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 12px;
+    gap: 10px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-soft);
+    overflow-x: auto;
+    scrollbar-width: none; /* Sembunyikan scrollbar Firefox */
+  }
+  
+  .sidebar::-webkit-scrollbar {
+    display: none; /* Sembunyikan scrollbar Chrome/Safari */
+  }
+
+  .brand {
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .brand span {
+    display: none; /* Sembunyikan teks "MyVault" di HP */
+  }
+
+  .sidebar nav {
+    flex-direction: row;
+    flex: 1;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .nav-btn {
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    white-space: nowrap; /* Biar teks ga turun ke bawah */
+  }
+
+  .theme-btn {
+    margin-top: 0;
+    padding: 8px 12px;
+    flex-shrink: 0;
+  }
+  .theme-btn span {
+    display: none; /* Sembunyikan teks Light/Dark Mode di HP */
+  }
+
+  .main { 
+    padding: 16px; 
+  }
+  
+  .iframe-panel { 
+    inset: 8px; 
+  }
+  
+  .reader-body { 
+    padding: 20px 15px; 
+  }
+  
+  .reader-content h1 { 
+    font-size: 1.5rem; 
+  }
+}
+
+/* Perbaikan navigasi preview bookmark */
+.iframe-head{min-height:54px;gap:10px}
+.iframe-head #iframeTitle{flex:1;min-width:0}
+.iframe-actions .iframe-back-btn{
+  width:auto;height:36px;padding:0 12px;gap:7px;border-color:var(--accent);
+  color:var(--text);font:600 .82rem system-ui;white-space:nowrap
+}
+.iframe-actions .iframe-back-btn:hover{background:var(--accent-soft);color:var(--accent)}
+.iframe-actions .iframe-back-btn svg{width:17px;height:17px}
+@media(max-width:420px){
+  .iframe-panel{inset:0;border-radius:0}
+  .iframe-actions .iframe-back-btn span{display:inline}
+  .iframe-head{padding:10px}
+}
+
+/* Dynamic category manager */
+.category-manage{order:0;font-weight:700;border-color:var(--accent);color:var(--accent)}
+.filter-row{align-items:center}
+#themeToggle svg,.icon-btn svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.category-modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:18px}
+.category-modal.hidden{display:none}
+.category-dialog{width:min(100%,430px);background:var(--bg-soft);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.category-dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.category-dialog-head h2{font-size:1.12rem}
+.category-menu{display:grid;gap:9px}
+.category-menu button{width:100%;text-align:left;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}
+.category-menu button:hover{border-color:var(--accent);color:var(--accent)}
+.category-editor{display:grid;gap:13px}
+.category-editor.hidden{display:none}
+.category-editor label{display:grid;gap:7px;color:var(--text-dim);font-size:.85rem}
+.category-editor input,.category-editor select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}
+.category-editor-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.category-editor-actions button{font:inherit;cursor:pointer}
+.danger-btn{border:0;border-radius:9px;padding:9px 14px;background:var(--danger);color:#fff;font-weight:700}
+
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <i data-lucide="bookmark-check"></i>
+      <span>MyVault</span>
+    </div>
+
+    <nav>
+      <button class="nav-btn active" data-view="notes">
+        <i data-lucide="notebook-pen"></i><span>Notes</span>
+      </button>
+      <button class="nav-btn" data-view="bookmarks">
+        <i data-lucide="link"></i><span>Bookmarks</span>
+      </button>
+      <button class="nav-btn" data-view="readlater">
+        <i data-lucide="book-open"></i><span>Read Later</span>
+      </button>
+    </nav>
+
+    <button id="themeToggle" class="theme-btn">
+      <i data-lucide="sun"></i><span>Light Mode</span>
+    </button>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- VIEW: NOTES -->
+    <section id="view-notes" class="view active">
+      <header class="view-head">
+        <h1>Catatan</h1>
+        <p>Simpan ide, to-do, dan tempat keren.</p>
+      </header>
+
+      <form id="noteForm" class="card form-card">
+        <input type="text" id="noteTitle" placeholder="Judul catatan..." required />
+        <textarea id="noteContent" placeholder="Isi catatan (opsional)..."></textarea>
+        <div class="row">
+          <select id="noteCategory">
+            <option value="todo">✅ To-Do</option>
+            <option value="ide">💡 Ide</option>
+            <option value="tempat">📍 Tempat</option>
+          </select>
+          <button type="submit"><i data-lucide="plus"></i> Tambah</button>
+        </div>
+      </form>
+
+      <div class="filter-row" id="categoryFilters">
+        <button class="chip category-manage" id="manageCategories" type="button">Kelola kategori</button>
+        <button class="chip active" data-filter="all">Semua</button>
+      </div>
+
+      <div id="notesList" class="grid"></div>
+    </section>
+
+    <!-- VIEW: BOOKMARKS -->
+    <section id="view-bookmarks" class="view">
+      <header class="view-head">
+        <h1>Bookmarks</h1>
+        <p>Simpan link keren — klik untuk buka di iframe.</p>
+      </header>
+
+      <form id="bookmarkForm" class="card form-card">
+        <input type="text" id="bmTitle" placeholder="Judul website..." required />
+        <input type="url" id="bmUrl" placeholder="https://example.com" required />
+        <button type="submit"><i data-lucide="plus"></i> Simpan</button>
+      </form>
+
+      <div id="bookmarksList" class="grid"></div>
+
+      <!-- iframe panel -->
+      <div id="iframePanel" class="iframe-panel hidden">
+        <div class="iframe-head">
+          <span id="iframeTitle">Preview</span>
+          <div class="iframe-actions">
+            <a id="iframeNewTab" href="#" target="_blank" rel="noopener" title="Buka di tab baru">
+              <i data-lucide="external-link"></i>
+            </a>
+            <button id="iframeClose" title="Tutup">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+        <div class="iframe-body">
+          <iframe id="previewFrame" src="" referrerpolicy="no-referrer"></iframe>
+          <div id="iframeFallback" class="iframe-fallback hidden">
+            <i data-lucide="shield-alert"></i>
+            <p>Situs ini tidak bisa ditampilkan di iframe.</p>
+            <a id="fallbackLink" href="#" target="_blank" rel="noopener" class="btn">
+              <i data-lucide="external-link"></i> Buka di tab baru
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: READ LATER -->
+    <section id="view-readlater" class="view">
+      <header class="view-head">
+        <h1>Read Later</h1>
+        <p>Simpan artikel, baca versi bersihnya tanpa iklan.</p>
+      </header>
+
+      <form id="articleForm" class="card form-card">
+        <input type="url" id="artUrl" placeholder="https://link-artikel-panjang.com/..." required />
+        <button type="submit"><i data-lucide="download-cloud"></i> Simpan & Ekstrak</button>
+      </form>
+
+      <div id="articlesList" class="grid"></div>
+
+      <!-- Reader Panel -->
+      <div id="readerPanel" class="iframe-panel hidden">
+        <div class="iframe-head">
+          <span id="readerTitle">Membaca</span>
+          <div class="iframe-actions">
+            <a id="readerOriginal" href="#" target="_blank" rel="noopener" title="Buka Sumber Asli">
+              <i data-lucide="external-link"></i>
+            </a>
+            <button id="readerClose" title="Tutup">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+        <div class="iframe-body reader-body">
+          <div class="reader-content">
+            <h1 id="readerHeadline"></h1>
+            <div id="readerText"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="categoryModal" class="category-modal hidden" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+    <div class="category-dialog">
+      <div class="category-dialog-head">
+        <h2 id="categoryModalTitle">Kelola kategori</h2>
+        <button type="button" class="icon-btn" id="closeCategoryModal" aria-label="Tutup">×</button>
+      </div>
+      <div class="category-menu" id="categoryMenu">
+        <button type="button" data-category-action="add">＋ Tambah kategori</button>
+        <button type="button" data-category-action="edit">✎ Ubah nama kategori</button>
+        <button type="button" data-category-action="delete">⌫ Hapus kategori</button>
+      </div>
+      <div id="categoryEditor" class="category-editor hidden"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="static/local-api.js"></script>
+  <script>
+/* ============================================
+   MYVAULT - Frontend Logic
+   ============================================ */
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+// ---------- State ----------
+let allNotes = [];
+let allBookmarks = [];
+let allArticles = [];
+let activeFilter = "all";
+const CATEGORY_STORAGE_KEY = "mysuite.vault.categories.v1";
+const DEFAULT_CATEGORIES = [
+  { id: "todo", name: "To-Do", icon: "✅" },
+  { id: "ide", name: "Ide", icon: "💡" },
+  { id: "tempat", name: "Tempat", icon: "📍" }
+];
+let categories = loadCategories();
+let iframeTimeout = null;
+
+// ---------- Init ----------
+document.addEventListener("DOMContentLoaded", async () => {
+
+  initTheme();
+  bindNav();
+  bindForms();
+  bindFilters();
+  bindCategoryManager();
+  renderCategoryControls();
+  bindIframe();
+  bindReader();
+  bindArticleForm();
+  
+  await Promise.all([loadNotes(), loadBookmarks(), loadArticles()]);
+
+});
+
+// ============================================
+// THEME
+// ============================================
+function initTheme() {
+  const saved = localStorage.getItem("theme") || "dark";
+  document.documentElement.setAttribute("data-theme", saved);
+  updateThemeBtn();
+
+  $("#themeToggle").addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme");
+    const next = current === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
+    updateThemeBtn();
+  });
+}
+
+function updateThemeBtn() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const btn = $("#themeToggle");
+  const sun = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>';
+  const moon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.6 8.6 0 1 0 20.5 15.2Z"></path></svg>';
+  btn.innerHTML = `${isDark ? sun : moon}<span>${isDark ? "Light Mode" : "Dark Mode"}</span>`;
+}
+
+// ============================================
+// NAVIGASI VIEW
+// ============================================
+function bindNav() {
+  $$(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $$(".nav-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      $$(".view").forEach((v) => v.classList.remove("active"));
+      $(`#view-${btn.dataset.view}`).classList.add("active");
+      closeIframe();
+      closeReader();
+    });
+  });
+}
+
+// ============================================
+// FILTER NOTES
+// ============================================
+function bindFilters() {
+  $("#categoryFilters").addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-filter]");
+    if (!chip) return;
+    $$("#categoryFilters [data-filter]").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+    activeFilter = chip.dataset.filter;
+    renderNotes();
+  });
+}
+
+// ============================================
+// CATEGORY MANAGEMENT
+// ============================================
+function loadCategories() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CATEGORY_STORAGE_KEY) || "null");
+    if (Array.isArray(saved) && saved.length) {
+      return saved.filter(c => c && typeof c.id === "string" && typeof c.name === "string");
+    }
+  } catch {}
+  return DEFAULT_CATEGORIES.map(c => ({ ...c }));
+}
+function saveCategories() {
+  localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(categories));
+}
+function categoryLabel(id) {
+  return categories.find(c => c.id === id)?.name || (id === "uncategorized" ? "Tanpa kategori" : id);
+}
+function renderCategoryControls() {
+  const filters = $("#categoryFilters");
+  if (!filters) return;
+  const current = activeFilter;
+  filters.innerHTML = `<button class="chip category-manage" id="manageCategories" type="button">Kelola kategori</button>
+    <button class="chip ${current === "all" ? "active" : ""}" data-filter="all">Semua</button>` +
+    categories.map(c => `<button class="chip ${current === c.id ? "active" : ""}" data-filter="${escapeAttr(c.id)}">${escapeHtml(c.icon || "")} ${escapeHtml(c.name)}</button>`).join("");
+  const select = $("#noteCategory");
+  if (select) {
+    const selected = select.value;
+    select.innerHTML = categories.map(c => `<option value="${escapeAttr(c.id)}">${escapeHtml(c.icon || "")} ${escapeHtml(c.name)}</option>`).join("") +
+      `<option value="uncategorized">Tanpa kategori</option>`;
+    if ([...select.options].some(o => o.value === selected)) select.value = selected;
+  }
+}
+function bindCategoryManager() {
+  const modal = $("#categoryModal"), menu = $("#categoryMenu"), editor = $("#categoryEditor");
+  $("#categoryFilters").addEventListener("click", (event) => {
+    if (!event.target.closest("#manageCategories")) return;
+    menu.classList.remove("hidden"); editor.classList.add("hidden"); modal.classList.remove("hidden");
+  });
+  $("#closeCategoryModal").addEventListener("click", () => modal.classList.add("hidden"));
+  modal.addEventListener("click", e => { if (e.target === modal) modal.classList.add("hidden"); });
+  menu.addEventListener("click", e => {
+    const action = e.target.closest("[data-category-action]")?.dataset.categoryAction;
+    if (!action) return;
+    if (action === "add") {
+      const name = prompt("Nama kategori baru:");
+      if (name === null) return;
+      const clean = name.trim();
+      if (!clean) return toast("Nama kategori tidak boleh kosong", true);
+      if (categories.some(c => c.name.toLowerCase() === clean.toLowerCase())) return toast("Kategori sudah ada", true);
+      const id = "cat_" + (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Date.now().toString(36));
+      categories.push({ id, name: clean, icon: "•" }); saveCategories(); activeFilter = id;
+      renderCategoryControls(); renderNotes(); modal.classList.add("hidden"); toast("Kategori ditambahkan");
+    } else if (action === "edit") {
+      showCategoryEditor("edit");
+    } else if (action === "delete") {
+      showCategoryEditor("delete");
+    }
+  });
+  function showCategoryEditor(mode) {
+    if (!categories.length) return toast("Belum ada kategori", true);
+    menu.classList.add("hidden"); editor.classList.remove("hidden");
+    const opts = categories.map(c => `<option value="${escapeAttr(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+    editor.innerHTML = mode === "edit"
+      ? `<label>Pilih kategori<select id="categoryTarget">${opts}</select></label><label>Nama baru<input id="categoryNewName" maxlength="40" placeholder="Nama kategori"></label><div class="category-editor-actions"><button type="button" id="categoryBack" class="chip">Kembali</button><button type="button" id="categorySave" class="primary">Simpan</button></div>`
+      : `<label>Pilih kategori<select id="categoryTarget">${opts}</select></label><label>Penanganan catatan<select id="categoryDeleteMode"><option value="backup">Pindahkan catatan ke Tanpa kategori</option><option value="remove">Hapus semua catatan dalam kategori</option></select></label><div class="category-editor-actions"><button type="button" id="categoryBack" class="chip">Kembali</button><button type="button" id="categoryDelete" class="danger-btn">Hapus kategori</button></div>`;
+    $("#categoryBack").onclick = () => { editor.classList.add("hidden"); menu.classList.remove("hidden"); };
+    if (mode === "edit") {
+      $("#categoryTarget").onchange = () => { $("#categoryNewName").value = categoryLabel($("#categoryTarget").value); };
+      $("#categoryNewName").value = categoryLabel($("#categoryTarget").value);
+      $("#categorySave").onclick = () => {
+        const item = categories.find(c => c.id === $("#categoryTarget").value);
+        const name = $("#categoryNewName").value.trim();
+        if (!name) return toast("Nama kategori tidak boleh kosong", true);
+        if (categories.some(c => c.id !== item.id && c.name.toLowerCase() === name.toLowerCase())) return toast("Nama kategori sudah digunakan", true);
+        item.name = name; saveCategories(); renderCategoryControls(); renderNotes(); modal.classList.add("hidden"); toast("Kategori diperbarui");
+      };
+    } else {
+      $("#categoryDelete").onclick = async () => {
+        const id = $("#categoryTarget").value, mode = $("#categoryDeleteMode").value;
+        const item = categories.find(c => c.id === id);
+        const related = allNotes.filter(n => n.category === id);
+        const question = mode === "backup"
+          ? `Hapus kategori "${item.name}" dan pindahkan ${related.length} catatan ke Tanpa kategori?`
+          : `Hapus kategori "${item.name}" beserta ${related.length} catatan?`;
+        if (!confirm(question)) return;
+        if (mode === "remove") {
+          for (const note of related) {
+            const res = await fetch(`/api/notes/${note.id}`, { method: "DELETE" });
+            if (!res.ok) return toast("Sebagian catatan gagal dihapus", true);
+          }
+        } else {
+          for (const note of related) {
+            const res = await fetch(`/api/notes/${note.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: "uncategorized" }) });
+            if (!res.ok) return toast("Gagal mencadangkan sebagian catatan", true);
+          }
+        }
+        categories = categories.filter(c => c.id !== id); saveCategories();
+        if (activeFilter === id) activeFilter = "all";
+        renderCategoryControls(); await loadNotes(); modal.classList.add("hidden"); toast("Kategori dihapus");
+      };
+    }
+  }
+}
+
+// ============================================
+// TOAST
+// ============================================
+let toastTimer = null;
+function toast(msg, isError = false) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.toggle("error", isError);
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+}
+
+// ============================================
+// NOTES
+// ============================================
+async function loadNotes() {
+  try {
+    const res = await fetch("/api/notes");
+    allNotes = await res.json();
+    renderNotes();
+  } catch {
+    toast("Gagal memuat catatan", true);
+  }
+}
+
+function renderNotes() {
+  const list = $("#notesList");
+  const data = activeFilter === "all"
+    ? allNotes
+    : allNotes.filter((n) => n.category === activeFilter);
+
+  if (data.length === 0) {
+    list.innerHTML = `<p style="color:var(--text-dim);font-size:.9rem">
+      Belum ada catatan${activeFilter !== "all" ? " di kategori ini" : ""}.
+    </p>`;
+    return;
+  }
+
+  const labels = Object.fromEntries(categories.map(c => [c.id, `${c.icon || ""} ${c.name}`.trim()]));
+  labels.uncategorized = "Tanpa kategori";
+
+  list.innerHTML = data.map((n) => `
+    <div class="item-card">
+      <h3>${escapeHtml(n.title)}</h3>
+      ${n.content ? `<p>${escapeHtml(n.content)}</p>` : ""}
+      <div class="meta">
+        <span class="tag">${labels[n.category] || n.category}</span>
+        <div class="card-actions">
+          <button class="icon-btn" title="Hapus" onclick="deleteNote('${n.id}')">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+
+}
+
+async function deleteNote(id) {
+  if (!confirm("Hapus catatan ini?")) return;
+  try {
+    await fetch(`/api/notes/${id}`, { method: "DELETE" });
+    toast("Catatan dihapus");
+    await loadNotes();
+  } catch {
+    toast("Gagal menghapus", true);
+  }
+}
+
+function bindForms() {
+  // Form note
+  $("#noteForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      title: $("#noteTitle").value.trim(),
+      content: $("#noteContent").value.trim(),
+      category: $("#noteCategory").value,
+    };
+    if (!payload.title) return;
+
+    try {
+      const res = await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error();
+      e.target.reset();
+      toast("Catatan ditambahkan");
+      await loadNotes();
+    } catch {
+      toast("Gagal menambah catatan", true);
+    }
+  });
+
+  // Form bookmark
+  $("#bookmarkForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      title: $("#bmTitle").value.trim(),
+      url: $("#bmUrl").value.trim(),
+    };
+    if (!payload.title || !payload.url) return;
+
+    try {
+      const res = await fetch("/api/bookmarks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error();
+      e.target.reset();
+      toast("Bookmark disimpan");
+      await loadBookmarks();
+    } catch {
+      toast("Gagal menyimpan bookmark", true);
+    }
+  });
+}
+
+// ============================================
+// BOOKMARKS
+// ============================================
+async function loadBookmarks() {
+  try {
+    const res = await fetch("/api/bookmarks");
+    allBookmarks = await res.json();
+    renderBookmarks();
+  } catch {
+    toast("Gagal memuat bookmark", true);
+  }
+}
+
+function renderBookmarks() {
+  const list = $("#bookmarksList");
+
+  if (allBookmarks.length === 0) {
+    list.innerHTML = `<p style="color:var(--text-dim);font-size:.9rem">
+      Belum ada bookmark. Tambahkan link keren di atas!
+    </p>`;
+    return;
+  }
+
+  list.innerHTML = allBookmarks.map((b) => {
+    const domain = safeDomain(b.url);
+    const favicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+    return `
+      <div class="item-card bm-card" onclick="openIframe('${escapeAttr(b.url)}', '${escapeAttr(b.title)}')">
+        <div style="display:flex;align-items:center;">
+          <span class="favicon"><img src="${favicon}" alt="" onerror="this.style.display='none'"></span>
+          <h3 style="margin:0;">${escapeHtml(b.title)}</h3>
+        </div>
+        <div class="url">${escapeHtml(b.url)}</div>
+        <div class="meta">
+          <span style="font-size:.72rem;color:var(--text-dim)">klik untuk preview</span>
+          <div class="card-actions">
+            <button class="icon-btn" title="Hapus"
+              onclick="event.stopPropagation(); deleteBookmark('${b.id}')">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+
+}
+
+async function deleteBookmark(id) {
+  if (!confirm("Hapus bookmark ini?")) return;
+  try {
+    await fetch(`/api/bookmarks/${id}`, { method: "DELETE" });
+    toast("Bookmark dihapus");
+    await loadBookmarks();
+  } catch {
+    toast("Gagal menghapus", true);
+  }
+}
+
+// ============================================
+// IFRAME PREVIEW
+// ============================================
+function bindIframe() {
+  $("#iframeClose").addEventListener("click", closeIframe);
+}
+
+function openIframe(url, title) {
+  // MySuite membuka website sebagai halaman utama WebView agar situs yang
+  // melarang iframe tetap dapat dibuka. Toolbar native MySuite tetap terlihat.
+  if (window.MySuite && typeof MySuite.openBookmarkInApp === "function") {
+    try {
+      MySuite.openBookmarkInApp(url, title || "Website");
+      return;
+    } catch (err) {
+      console.warn("Native in-app browser gagal, mencoba iframe:", err);
+    }
+  }
+  const panel = $("#iframePanel");
+  const frame = $("#previewFrame");
+  const fallback = $("#iframeFallback");
+  const headTitle = $("#iframeTitle");
+
+  headTitle.textContent = title;
+  $("#iframeNewTab").href = url;
+  $("#fallbackLink").href = url;
+
+  frame.src = url;
+  fallback.classList.add("hidden");
+  panel.classList.remove("hidden");
+
+  clearTimeout(iframeTimeout);
+  frame.onload = () => {
+    clearTimeout(iframeTimeout);
+    try {
+      if (!frame.contentDocument || frame.contentDocument.body?.innerHTML === "") {
+        fallback.classList.remove("hidden");
+      }
+    } catch { }
+  };
+
+  frame.onerror = () => {
+    fallback.classList.remove("hidden");
+  };
+}
+
+function closeIframe() {
+  const panel = $("#iframePanel");
+  const frame = $("#previewFrame");
+  if(panel) panel.classList.add("hidden");
+  if(frame) frame.src = "about:blank";
+  clearTimeout(iframeTimeout);
+}
+
+// ============================================
+// READ LATER (ARTICLES)
+// ============================================
+async function loadArticles() {
+  try {
+    const res = await fetch("/api/articles");
+    allArticles = await res.json();
+    renderArticles();
+  } catch {
+    toast("Gagal memuat artikel", true);
+  }
+}
+
+function renderArticles() {
+  const list = $("#articlesList");
+
+  if (allArticles.length === 0) {
+    list.innerHTML = `<p style="color:var(--text-dim);font-size:.9rem">
+      Belum ada artikel tersimpan. Paste link di atas!
+    </p>`;
+    return;
+  }
+
+  list.innerHTML = allArticles.map((a) => {
+    const domain = safeDomain(a.url);
+    const date = new Date(a.created_at).toLocaleDateString("id-ID");
+    return `
+      <div class="item-card bm-card" onclick="openReader('${a.id}')">
+        <div style="display:flex;align-items:center;margin-bottom:8px;">
+          <span class="favicon"><img src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" onerror="this.style.display='none'"></span>
+          <span style="font-size:.75rem;color:var(--text-dim);margin-left:8px">${domain}</span>
+        </div>
+        <h3 style="margin-bottom:8px;">${escapeHtml(a.title)}</h3>
+        <p style="font-size:.8rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+          ${escapeHtml(a.content.substring(0, 150))}...
+        </p>
+        <div class="meta">
+          <span style="font-size:.72rem">${date}</span>
+          <div class="card-actions">
+            <button class="icon-btn" title="Hapus" onclick="event.stopPropagation(); deleteArticle('${a.id}')">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+
+}
+
+async function deleteArticle(id) {
+  if (!confirm("Hapus artikel ini?")) return;
+  try {
+    await fetch(`/api/articles/${id}`, { method: "DELETE" });
+    toast("Artikel dihapus");
+    await loadArticles();
+  } catch {
+    toast("Gagal menghapus", true);
+  }
+}
+
+function openReader(id) {
+  const article = allArticles.find((a) => a.id === id);
+  if (!article) return;
+
+  $("#readerTitle").textContent = safeDomain(article.url);
+  $("#readerHeadline").textContent = article.title;
+  $("#readerText").textContent = article.content;
+  $("#readerOriginal").href = article.url;
+  $("#readerPanel").classList.remove("hidden");
+}
+
+function closeReader() {
+  const panel = $("#readerPanel");
+  if(panel) panel.classList.add("hidden");
+}
+
+function bindReader() {
+  $("#readerClose").addEventListener("click", closeReader);
+}
+
+function bindArticleForm() {
+  $("#articleForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const url = $("#artUrl").value.trim();
+    if (!url) return;
+
+    const btn = e.target.querySelector("button");
+    const originalText = btn.innerHTML;
+    btn.innerHTML = "Mengekstrak...";
+    btn.disabled = true;
+
+    try {
+      const res = await fetch("/api/articles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal");
+
+      e.target.reset();
+      toast("Artikel berhasil disimpan!");
+      await loadArticles();
+    } catch (err) {
+      toast(err.message || "Gagal mengambil artikel", true);
+    } finally {
+      btn.innerHTML = originalText;
+      btn.disabled = false;
+    
+    }
+  });
+}
+
+// ============================================
+// HELPERS
+// ============================================
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function escapeAttr(s) {
+  return String(s).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+}
+
+function safeDomain(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
+  </script>
+</body>
+</html>

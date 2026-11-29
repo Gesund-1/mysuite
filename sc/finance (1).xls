@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Worksheet ss:Name="Transaksi"><Table><Row><Cell><Data ss:Type="String">ID</Data></Cell><Cell><Data ss:Type="String">Jenis</Data></Cell><Cell><Data ss:Type="String">Arah</Data></Cell><Cell><Data ss:Type="String">Tanggal</Data></Cell><Cell><Data ss:Type="String">Nominal</Data></Cell><Cell><Data ss:Type="String">Keterangan</Data></Cell><Cell><Data ss:Type="String">Kategori</Data></Cell></Row></Table></Worksheet>
+ <Worksheet ss:Name="Budget"><Table><Row><Cell><Data ss:Type="String">Periode</Data></Cell><Cell><Data ss:Type="String">Anggaran</Data></Cell></Row><Row><Cell><Data ss:Type="String">daily</Data></Cell><Cell><Data ss:Type="Number">0</Data></Cell></Row><Row><Cell><Data ss:Type="String">weekly</Data></Cell><Cell><Data ss:Type="Number">0</Data></Cell></Row><Row><Cell><Data ss:Type="String">monthly</Data></Cell><Cell><Data ss:Type="Number">0</Data></Cell></Row></Table></Worksheet>
+</Workbook>

@@ -1,0 +1,262 @@
+sekarang kan bridge udah lengaka perbaiki
+export pada studio qr dan diagram buat export png bukan svg simpan ke download
+perbaiki export import di finance sekarang bisa di ekspot tapi file ngak bisa di buka tulisannya  saat di buka di xls viewer  "this won't open ,the file appears to be damage or incomplete, try open the original again, or e re-downloading it " dan saat klik import file xls yg mau di import abu ngak bisa di di klik kayak ngak di izinkan gitu atau ngak kedetect bahwa itu xls jadi ngak bisa import perbaiki 
+lanjut buat yg file manager 
+```
+buat plugin file manager desain mirip foto ini buat desain dan fitur dulu
+dengan ketentuan
+ada dashboard ,
+bar penyinpanan linkaran .setting
+bisa cut,paste,copy,create folder file ,
+bisa buka foto,video,audio,file(doc,docx,xls,xlsx,ppt,pdf,html,css,js,py,json,txt,md,xml,gd,cpp,c,c#,db,sql,mp3,mp4,aac,webp,webm,png,jpg,jpeg,m4a
+kategori
+dark/light
+search
+terbaru
+tanpa akun
+pake svg bukan cdn
+offline
+smooth
+ukuran file
+jumlah file
+total ukuran
+tampilan phone/desktop/landscape
+file/fot video audio pake logo jangan thumsnail susah dan kadang bug
+ada tombol titik 3 di samping tuap file saat di klik akan ada pop up cut copy open informasi(informasi memuat ukuran tanggal di tambahkan nama file jenis dll)
+bisa ceklist / pilih beberapa file buat di salin/potong/hapus
+lokasi folder root auto di ~/storage/emulated/0
+ukuran file pake (b,kb,mb,gb)12b,100kb,1.2mb,2,8gb
+viewer auto detect jenis file nya ada tombol x buat kembali
+ini cuma viewer file buan edit
+fitur edit kapan kapan aja kalo ini udah stabil dan jalan
+ini minimal
+kalo bisa lebih bagus
+```
+
+```
+### Rancangan Plugin MySuite File Manager
+
+Tahap 1 — Desain dan spesifikasi fitur
+
+Plugin ini akan menjadi pengelola file lokal Android yang tampilannya mengikuti referensi gambar: dashboard putih/gelap, sidebar navigasi, kartu kategori, daftar folder, daftar file, dan panel informasi penyimpanan.
+
+Nama sementara: MySuite File Manager
+
+### 1\. Desain dashboard
+
+![File Manager Dashboard :: Behance](https://images.openai.com/static-rsc-4/iKaymN1ETjx8BxLJ46rg21xyzg2wE3NLsyLSpmgolqT0Y8QHO6c11UJx43xoipN2UNJlIZ1sqCf-v838dTWhv9XuMU632ZlZQ2a7eeQyi2k7cLIghGapHSFIv3WqZPyvOZ4Z18jAvyhLwd1Z1zvEK3e6odJXnPLeTQ-688zgEyeel-R-41BxumxB1G4N1cX9?purpose=fullsize)
+
+Dashboard memiliki:
+
+* Header: menu, judul halaman, pencarian, tombol tema.
+
+* Sidebar: Dashboard, Semua File, Gambar, Audio, Video, Dokumen, Terbaru, Pengaturan.
+
+* Kartu kategori dengan ikon SVG.
+
+* Bagian folder yang sering digunakan.
+
+* Daftar file terbaru.
+
+* Panel Storage Overview dengan diagram lingkaran.
+
+* Informasi total ukuran dan jumlah file.
+
+### Tampilan HP
+
+!['Air Drive', File Manager App UI by Md Mafizul Islam on Dribbble](https://images.openai.com/static-rsc-4/hnO_HBhtvAT_J7FuPsGiKu1aXTJizwAba_KV2wv7SZOcmgVoozLgXFonUmHySmmpECRI7DhDBnaZM0AgGknR-wX6hI4Qvxk_DDeuNqp7CpsPkoL4a3F-EtLAKhS5ZtHb0xGPmWAm-6hujlH1Rt4By8NerUEnCAIUrNuqeqA2-wSQm5ymGNwLw2sfjnKKOxvX?purpose=fullsize)
+
+Pada HP:
+
+* Sidebar berubah menjadi navigasi ringkas.
+
+* Storage Overview berada di bagian atas dashboard.
+
+* Kartu kategori menggunakan grid 2 kolom.
+
+* Daftar file menggunakan tampilan vertikal.
+
+* Tombol aksi mudah dijangkau.
+
+Desktop menggunakan sidebar permanen. Landscape menggunakan layout dua kolom atau tiga kolom sesuai lebar layar.
+
+### 2\. Struktur halaman
+
+| Halaman    | Isi                                    |
+| ---------- | -------------------------------------- |
+| Dashboard  | Ringkasan penyimpanan dan file terbaru |
+| Semua File | Semua folder dan file                  |
+| Kategori   | Gambar, Audio, Video, Dokumen, Lainnya |
+| Terbaru    | File yang terakhir diubah              |
+| Pencarian  | Hasil pencarian file dan folder        |
+| Pengaturan | Tema, tampilan, lokasi penyimpanan     |
+
+### 3\. Fitur pengelolaan file
+
+Operasi file
+
+Buat folder
+
+Buat file
+
+Copy
+
+Cut
+
+Paste
+
+Hapus
+
+Rename
+
+Informasi
+
+### Menu titik tiga
+
+Setiap file atau folder memiliki tombol titik tiga. Saat dibuka, tampil popup:
+
+* Open
+
+* Cut
+
+* Copy
+
+* Rename
+
+* Delete
+
+* Information
+
+Informasi file memuat:
+
+* Nama file.
+
+* Jenis file.
+
+* Ekstensi.
+
+* Ukuran.
+
+* Tanggal dibuat (jika tersedia).
+
+* Tanggal diubah.
+
+* Lokasi lengkap.
+
+### Multi-select
+
+Pengguna dapat memilih beberapa file sekaligus dengan checkbox.
+
+Aksi yang tersedia:
+
+* Pilih semua.
+
+* Copy beberapa file.
+
+* Cut beberapa file.
+
+* Paste.
+
+* Hapus beberapa file.
+
+* Batal memilih.
+
+### 4\. Kategori dan dukungan format
+
+| Kategori    | Format                         |
+| ----------- | ------------------------------ |
+| Gambar      | PNG, JPG, JPEG, WEBP           |
+| Video       | MP4, WEBM                      |
+| Audio       | MP3, AAC, M4A                  |
+| Dokumen     | DOC, DOCX, XLS, XLSX, PPT, PDF |
+| Web         | HTML, CSS, JS, JSON, XML       |
+| Teks        | TXT, MD                        |
+| Pemrograman | PY, GD, CPP, C, C#             |
+| Database    | DB, SQL                        |
+
+Format lain yang tidak dikenali masuk ke kategori Lainnya.
+
+### 5\. Viewer otomatis
+
+![Mobile-Specific Functions & Interactions course lesson | Uxcel](https://images.openai.com/static-rsc-4/1bRoNJ1grPJAdXuZmfUhZnq7KPrq65OXquPV30gBQMyj8tdTi9JDWBaFBDmeBcns96fYmAZ9fKSLmSsWM5yIXvfGkJS7zOjzdh12qYHEBdwOdmC7fFD_YJigin5Jk0NEHn70K9yH3qt3Eg7yra_OMroMBWoP_vOcPmctPJjKpRsIs7QU1AsmgTITG2Sq4rS7?purpose=fullsize)
+
+![モバイルコースプレーヤーへのアクセスと操作方法 – Udemy Business](https://images.openai.com/static-rsc-4/VFcFE6QGM82TpcmfPOEBvab-dt-9jKxGTVRdUjtW8Y73BcQDvRLvdaRJP2STUy2Q4zzuildAQ7mU9JCh-0C0ZO3bQqAX6-fwxpdhMzlgbhyGCqNMOwO6c5NVvCC7KpQkIcEPRP6hLnChXW0hDj5LakWHfJpqY1UBAi4LPF7fORW2kuxJnTxx2OR2PSCTdCtk?purpose=fullsize)
+
+![Media music player interface isolated on white background. Multimedia frame template. Mockup live stream window, player. Online broadcasting. Multimedia navigation and music application.](https://images.openai.com/static-rsc-4/inO6EmUnzOZUD_6Qa_KwJaUDGFurM87VMHdeQzEPGNgI5MSM8R-YA7yeZIBf3osv6WoeFOjdVjFZp1m2TNay6TenY-FtTYRAjrOQtreIwwDUozMQJ694OZ8GItngtjcIm88xmfxzg_yJfujUms-nHyB-n0GzPgPQOZ5Ea70YacABds_NWrxv5DLEBGUPtrto?purpose=fullsize)
+
+Viewer otomatis mendeteksi ekstensi file.
+
+| Jenis                    | Viewer                                 |
+| ------------------------ | -------------------------------------- |
+| Foto                     | Image Viewer                           |
+| Video                    | Video Player                           |
+| Audio                    | Audio Player                           |
+| PDF                      | PDF Viewer                             |
+| TXT, MD, JSON, XML       | Text Viewer                            |
+| HTML                     | HTML Preview                           |
+| CSS, JS, PY, C, CPP, SQL | Code Viewer                            |
+| DOCX, XLSX, PPTX         | Viewer kompatibel jika parser tersedia |
+
+Semua viewer mempunyai tombol X untuk kembali ke daftar file.
+
+Viewer hanya untuk membaca atau melihat. Belum ada fitur edit.
+
+Untuk format Office, dukungan pembacaan perlu menggunakan parser lokal yang sesuai. Tidak semua format bisa ditampilkan langsung oleh WebView.
+
+### 6\. Storage Overview
+
+![Cloud Storage Web App Dashboard by Ronas IT | UI/UX Team on Dribbble](https://images.openai.com/static-rsc-4/1kf3Eh-t_nKABtdmpFHK5F64wBLNCuWG7y3UJBU-JKjg6DWlwwocp_2bdnF0fl-01HFtGk4X3iIfznIM0EhjchM25jcs2ctrUfQKwxri5S0rZSw1xX0RkASbJUXrfegJTuk7vgHT6eDck_JxfFhMUsmA_f_Z80CgyVNXRq3np-lJfj78-zgOha-oKEP6ijbt?purpose=fullsize)
+
+Informasi penyimpanan:
+
+* Total kapasitas.
+
+* Ruang terpakai.
+
+* Ruang tersedia.
+
+* Total ukuran file yang terindeks.
+
+* Jumlah file.
+
+* Jumlah folder.
+
+* Penggunaan berdasarkan kategori.
+
+Ukuran otomatis diformat:
+
+| Ukuran   | Tampilan |
+| -------- | -------- |
+| 12 byte  | 12 B     |
+| 100 KB   | 100 KB   |
+| 1.200 KB | 1,2 MB   |
+| 2.800 MB | 2,8 GB   |
+
+### 7\. Desain tema
+
+![Filetio - Files Management Dashboard by Piyush Kumar Singh for NICKELFOX on Dribbble](https://images.openai.com/static-rsc-4/IcES6EkVMiaeRciakL025xqZgvJeC4KFgHu9eEWKnkhHS8KBS4W0ey0TH6gs7MOudCsTlToExlYkNSUk2v3woDf0TT2fOVlvUqmftHj1Md_2Jw44sROWhUJUwK_CMeKzMsbp3bT7a-FawbwRLGadP2e6YvD8RQMwiPxDXZxSSejLBhJk-lX_HRhF67IiQQkR?purpose=fullsize)
+
+Light Mode
+
+![File Management App UI Design | UI4Free](https://images.openai.com/static-rsc-4/fZyGKPbHw3n5mw5LkSgJNvrMlYPx6kSvbGMTmWyjHpVGkvqVy4S0IxHWrFS5Xnt9XTO7-0FylgM6HMkVqS8Gz3Ea2zj91zFSKCVy9YefEcfNSzAId2Dj-qaxK8I7rrLOmiktCVN3jStYs_KqIqjoNKBnjS34PTPlBZUXpDBQ2j6wdOV_A2hfXcGLlbv1dlu-?purpose=fullsize)
+
+Dark Mode
+
+Keduanya menggunakan komponen dan layout yang sama. Ikon menggunakan SVG inline, tanpa CDN.
+
+### 8\. Sistem teknis
+
+| Bagian          | Rancangan                                    |
+| --------------- | -------------------------------------------- |
+| UI              | HTML, CSS, JavaScript                        |
+| Ikon            | Inline SVG                                   |
+| Penyimpanan     | Lokal Android                                |
+| Database indeks | IndexedDB atau database lokal melalui bridge |
+| Tema            | CSS variables                                |
+| Pencarian       | Pencarian lokal                              |
+| Akun            | Tidak diperlukan                             |
+| Internet        | Tidak diperlukan                             |
+| Animasi         | CSS transition ringan                        |
+
+Lokasi root: `/storage/emulated/0/` pada Android. Path ini setara dengan lokasi penyimpanan bersama internal yang sering ditulis sebagai `/sdcard/`. `~/storage/emulated/0` bukan path Android standar
+```

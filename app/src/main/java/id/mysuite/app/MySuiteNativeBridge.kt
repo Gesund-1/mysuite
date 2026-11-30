@@ -203,6 +203,63 @@ class MySuiteNativeBridge(
         result(true, arr)
     } catch (e: Exception) { fail(e) }
 
+    @JavascriptInterface fun copyDocument(treeUri: String, sourcePath: String, targetPath: String, moveAfterCopy: Boolean): String = try {
+        val root = DocumentFile.fromTreeUri(activity, Uri.parse(treeUri)) ?: error("Folder penyimpanan tidak valid")
+        fun resolve(path: String): DocumentFile {
+            var current = root
+            path.split('/').filter { it.isNotBlank() }.forEach { part ->
+                current = current.findFile(part) ?: error("Item tidak ditemukan: $part")
+            }
+            return current
+        }
+        require(sourcePath.isNotBlank()) { "Item sumber tidak valid" }
+        val source = resolve(sourcePath)
+        require(source.exists() && source.canRead()) { "Item sumber tidak dapat dibaca" }
+        require(!source.isDirectory || (targetPath != sourcePath && !targetPath.startsWith(sourcePath.trimEnd('/') + "/"))) {
+            "Folder tidak dapat disalin ke dalam dirinya sendiri"
+        }
+        val target = resolve(targetPath)
+        require(target.isDirectory && target.canWrite()) { "Folder tujuan tidak dapat ditulis" }
+        var totalBytes = 0L
+        var entryCount = 0
+        fun copyNode(item: DocumentFile, parent: DocumentFile, depth: Int): DocumentFile {
+            require(depth <= 32) { "Struktur folder terlalu dalam" }
+            entryCount++
+            require(entryCount <= 10000) { "Terlalu banyak item untuk disalin" }
+            val name = item.name?.takeIf { it.isNotBlank() && it != "." && it != ".." } ?: "item-$entryCount"
+            if (item.isDirectory) {
+                val dir = parent.createDirectory(name) ?: error("Gagal membuat folder: $name")
+                try { item.listFiles().forEach { child -> copyNode(child, dir, depth + 1) } }
+                catch (e: Exception) { dir.delete(); throw e }
+                return dir
+            }
+            require(item.isFile) { "Jenis item tidak didukung: $name" }
+            val mime = activity.contentResolver.getType(item.uri) ?: "application/octet-stream"
+            val dest = parent.createFile(mime, name) ?: error("Gagal membuat file: $name")
+            try {
+                val input = activity.contentResolver.openInputStream(item.uri) ?: error("Tidak dapat membaca: $name")
+                val output = activity.contentResolver.openOutputStream(dest.uri, "w") ?: error("Tidak dapat menulis: $name")
+                input.use { ins -> output.use { out ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = ins.read(buffer); if (count < 0) break
+                        totalBytes += count
+                        require(totalBytes <= 128L * 1024 * 1024) { "Ukuran total salinan melebihi 128 MB" }
+                        out.write(buffer, 0, count)
+                    }
+                } }
+                return dest
+            } catch (e: Exception) { dest.delete(); throw e }
+        }
+        val copied = copyNode(source, target, 0)
+        if (moveAfterCopy && !source.delete()) {
+            copied.delete()
+            error("Salinan dibatalkan karena item asal gagal dihapus")
+        }
+        result(true, JSONObject().put("name", copied.name).put("uri", copied.uri.toString())
+            .put("moved", moveAfterCopy).put("bytes", totalBytes).put("entries", entryCount))
+    } catch (e: Exception) { fail(e) }
+
     @JavascriptInterface fun createFolder(treeUri: String, parentPath: String, name: String): String =
         createSaf(treeUri, parentPath, name, true)
     @JavascriptInterface fun createDocument(treeUri: String, parentPath: String, name: String, mime: String): String =

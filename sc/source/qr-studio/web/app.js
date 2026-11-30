@@ -44,7 +44,27 @@ function makeQR(text){
  return best;
 }
 function draw(){const text=$('#content').value.trim();if(!text){toast('Masukkan teks atau URL');return}try{const matrix=makeQR(text),n=matrix.length,quiet=4,size=n+8,fg=$('#fg').value,bg=$('#bgc').value;let rects='';matrix.forEach((r,y)=>r.forEach((v,x)=>{if(v)rects+=`<rect x="${x+4}" y="${y+4}" width="1" height="1"/>`}));const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="${bg}"/><g fill="${fg}">${rects}</g></svg>`;$('#preview').innerHTML=svg;$('#preview').dataset.svg=svg;$('#meta').textContent=`QR ${n} × ${n} • ${new TextEncoder().encode(text).length} byte`;save('last',{text,fg,bg});}catch(e){toast(e.message)}}
-function download(){const svg=$('#preview').dataset.svg;if(!svg){toast('Buat QR terlebih dahulu');return}const blob=new Blob([svg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='qr-studio.svg';a.click();URL.revokeObjectURL(url)}
+async function download(){
+ const svg=$('#preview').dataset.svg;if(!svg){toast('Buat QR terlebih dahulu');return}
+ try{
+  const source=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  const img=new Image();
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Gagal merender QR')) ;img.src=source});
+  const scale= Math.max(1,Math.min(16,Math.floor(2048/img.width)));
+  const canvas=document.createElement('canvas');canvas.width=img.width*scale;canvas.height=img.height*scale;
+  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Canvas tidak tersedia');
+  ctx.imageSmoothingEnabled=false;ctx.fillStyle=$('#bgc').value;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(source);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Gagal membuat PNG')),'image/png'));
+  if(window.MySuiteNative?.saveFile){
+   const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('Gagal membaca PNG'));r.readAsDataURL(blob)});
+   const result=JSON.parse(MySuiteNative.saveFile(dataUrl.split(',')[1],'qr-studio.png','image/png','Download'));
+   if(!result.ok)throw new Error(result.error||'Gagal menyimpan PNG');
+   toast('QR PNG tersimpan di Downloads');
+  }else{
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='qr-studio.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('QR PNG berhasil diunduh');
+  }
+ }catch(e){toast(e.message||'Gagal mengekspor PNG')}
+}
 $('#generate').onclick=draw;$('#download').onclick=download;$('#clear').onclick=()=>{$('#content').value='';$('#preview').innerHTML='<div class="empty">QR Code akan tampil di sini</div>';$('#preview').dataset.svg='';$('#meta').textContent=''};
 $('#theme').onclick=()=>{let t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;save('theme',t)};
 const old=load('last',null);if(old){$('#content').value=old.text;$('#fg').value=old.fg;$('#bgc').value=old.bg;draw()}document.documentElement.dataset.theme=load('theme','dark');

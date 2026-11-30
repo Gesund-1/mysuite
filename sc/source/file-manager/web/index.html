@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101827">
+<title>MySuite File Manager</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">M</span><span><b>MySuite</b><small>FILE MANAGER</small></span></div>
+    <nav id="nav"><button class="nav active" data-view="dashboard"><i>⌂</i>Dashboard</button><button class="nav" data-view="all"><i>▤</i>Semua file</button><button class="nav" data-view="image"><i>▧</i>Gambar</button><button class="nav" data-view="video"><i>▶</i>Video</button><button class="nav" data-view="audio"><i>♫</i>Audio</button><button class="nav" data-view="document"><i>▧</i>Dokumen</button><button class="nav" data-view="recent"><i>◷</i>Terbaru</button></nav>
+    <div class="side-bottom"><div class="side-note">Penyimpanan lokal<br><span id="rootLabel">Folder belum dipilih</span></div><button id="chooseRoot" class="outline full">Pilih folder utama</button><button id="themeBtn" class="nav"><i>◐</i>Ganti tema</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">PENGELOLA FILE LOKAL</div><h1 id="pageTitle">Dashboard</h1></div><div class="top-actions"><label class="search"><span>⌕</span><input id="search" placeholder="Cari file atau folder..."></label><button id="refresh" class="icon-btn" title="Muat ulang">↻</button><button id="newFolder" class="primary">＋ Folder</button><button id="newFile" class="outline">＋ File</button><button id="pasteTop" class="outline" disabled>Tempel</button></div></header>
+    <section id="setup" class="setup hidden"><div class="setup-icon">▣</div><h2>Pilih folder penyimpanan</h2><p>File Manager memakai izin folder Android (SAF). Pilih folder yang ingin dikelola, misalnya penyimpanan internal bersama.</p><button class="primary" id="setupPick">Pilih folder</button></section>
+    <section id="content">
+      <section class="storage-card"><div class="storage-copy"><span class="eyebrow">RINGKASAN PENYIMPANAN</span><h2 id="storageTitle">Folder belum dipilih</h2><p id="storageText">Pilih folder utama untuk mulai mengelola file.</p><div class="stats"><div><b id="fileCount">0</b><small>File</small></div><div><b id="folderCount">0</b><small>Folder</small></div><div><b id="totalSize">0 B</b><small>Total ukuran terindeks</small></div></div></div><div class="storage-ring" id="storageRing"><div><b id="storagePercent">—</b><small>Terpakai</small></div></div></section>
+      <section id="categorySection" class="section"><div class="section-head"><div><span class="eyebrow">JELAJAHI</span><h2>Kategori</h2></div></div><div class="categories" id="categories"></div></section>
+      <section class="section"><div class="section-head"><div><span class="eyebrow">LOKASI SAAT INI</span><h2 id="locationTitle">Semua file</h2><div class="breadcrumbs" id="breadcrumbs"></div></div><div class="selection-actions hidden" id="selectionActions"><span id="selectedCount">0 dipilih</span><button id="copySelected">Salin</button><button id="cutSelected">Potong</button><button id="pasteHere">Tempel</button><button id="deleteSelected" class="danger">Hapus</button><button id="clearSelected">Batal</button></div></div>
+        <div class="toolbar"><div class="toolbar-left"><span id="itemCount">0 item</span><button id="selectAll" class="text-btn">Pilih semua</button></div><select id="sort"><option value="name">Nama</option><option value="modified">Terakhir diubah</option><option value="size">Ukuran</option></select></div>
+        <div id="fileList" class="file-list"><div class="empty"><span>▤</span><b>Belum ada file</b><small>Pilih folder utama untuk melihat file.</small></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+<div id="menu" class="menu hidden"></div>
+<div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-close" id="closeViewer">×</button><div id="viewerTitle" class="viewer-title"></div><div id="viewerBody" class="viewer-body"></div></div></div>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body></html>

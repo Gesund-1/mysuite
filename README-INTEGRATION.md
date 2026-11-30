@@ -1,122 +1,28 @@
-# MySuite Master Native Bridge — patch ZIP
+# MySuite Native Bridge — integrasi di source utama
 
-Paket ini menambahkan bridge native universal sebagai objek JavaScript terpisah `MySuiteNative`.
-Bridge lama `MySuite` tidak dihapus atau diganti, sehingga plugin yang sudah ada tetap kompatibel.
+`MySuiteNativeBridge` sekarang sudah diinisialisasi dan didaftarkan langsung oleh `MainActivity` pada halaman lokal MySuite dan plugin. Bridge lama `MySuite` tetap dipertahankan untuk kompatibilitas.
 
-## Isi
-- `MySuiteNativeBridge.kt`: implementasi native untuk penyimpanan file universal, pembacaan file, picker file/folder/gambar/audio/video, operasi dasar SAF, info file, share/open, info perangkat/baterai/jaringan/penyimpanan, clipboard, dan membuka pengaturan/URL.
-- File ini sengaja terpisah agar mudah ditinjau dan tidak merombak `MainActivity.kt`.
+## Keamanan WebView
+- Kedua bridge hanya tersedia pada halaman lokal yang dipercaya.
+- Navigasi HTTP/HTTPS dari plugin dibuka melalui bar eksternal; kedua bridge dilepas sebelum halaman eksternal dimuat.
+- Request jaringan dari halaman lokal diblokir, sehingga iframe atau resource eksternal tidak menerima akses ke bridge.
+- Kembali ke MySuite/plugin lokal mendaftarkan ulang bridge.
 
-## Integrasi wajib di MainActivity.kt
+## Integrasi aktivitas
+- `MySuiteNativeBridge` diinisialisasi setelah WebView dibuat.
+- `onActivityResult` mendelegasikan request code bridge sebelum memproses picker lama (41, 42, 43).
+- `onDestroy` memanggil `release()`.
+- `WebChromeClient.onShowFileChooser` memakai MIME type dan mode multi-select dari `FileChooserParams`; filter berbasis ekstensi menggunakan picker umum agar tidak salah filter.
 
-1. Tambahkan properti di dalam `MainActivity`:
+## API file utama
+- `saveFile(base64, fileName, mimeType, relativeFolder)` — simpan ke koleksi publik Android, termasuk Downloads.
+- `readFile(uriOrPath)` — baca Base64 hingga 32 MB.
+- `pickFile`, `pickFiles`, `pickFolder`, `pickImage`, `pickAudio`, `pickVideo`.
+- `listFiles(treeUri, relativePath)`, `createFolder`, `createDocument`, `renameDocument`, `deleteDocument`, `getFileInfo`.
+- `copyDocument(treeUri, sourcePath, targetPath, moveAfterCopy)` — salin/pindahkan file atau folder secara rekursif, maksimum 128 MB, 10.000 item, kedalaman 32.
+- `shareFile`, `openFile`, `getStorageInfo`, dan API perangkat lainnya yang ada di `MySuiteNativeBridge.kt`.
 
-```kotlin
-private lateinit var nativeBridge: MySuiteNativeBridge
-```
+## Batasan Android
+Operasi File Manager memakai Storage Access Framework. Pengguna harus memilih folder dan memberi izin; aplikasi tidak boleh menganggap dirinya otomatis memiliki akses penuh ke `/storage/emulated/0`. Sebagian format Office/PDF dibuka melalui aplikasi Android yang tersedia.
 
-2. Setelah `web = WebView(this)` dibuat, inisialisasi:
-
-```kotlin
-nativeBridge = MySuiteNativeBridge(this, web)
-```
-
-3. Di setiap tempat yang sudah memanggil:
-
-```kotlin
-web.addJavascriptInterface(Bridge(), "MySuite")
-```
-
-tambahkan tepat setelahnya:
-
-```kotlin
-web.addJavascriptInterface(nativeBridge, "MySuiteNative")
-```
-
-Ada pemanggilan di `onCreate`, `showHome`, `returnToPlugin`, dan `openPlugin`.
-
-4. Di awal `onActivityResult`, setelah `super.onActivityResult(...)`, tambahkan:
-
-```kotlin
-if (::nativeBridge.isInitialized &&
-    nativeBridge.handleActivityResult(requestCode, resultCode, data)
-) return
-```
-
-Jangan menghapus penanganan request code lama (41, 42, 43).
-
-## Contoh pemakaian JavaScript
-
-```javascript
-// Simpan SVG/PNG/XLS/PDF/JSON/CSV/ZIP dan format lain.
-// MIME type menentukan tipe file; lokasi default Download.
-const result = JSON.parse(
-  MySuiteNative.saveFile(base64Data, "diagram.svg", "image/svg+xml", "Download")
-);
-if (result.ok) console.log(result.path);
-
-// Memilih satu file (hasil dikirim asynchronous).
-window.MySuiteNative = window.MySuiteNative || {};
-window.MySuiteNative.onFilePicked = (result) => {
-  if (!result.ok) return;
-  const file = result.file; // {uri,name,mimeType,size}
-};
-MySuiteNative.pickFile("*/*", "onFilePicked");
-
-// Memilih folder SAF.
-window.MySuiteNative.onFolderPicked = (result) => {
-  if (result.ok) console.log(result.uri, result.name);
-};
-MySuiteNative.pickFolder("onFolderPicked");
-
-// Membaca file terpilih (base64, maksimal 32 MB).
-const read = JSON.parse(MySuiteNative.readFile(file.uri));
-
-// Operasi folder SAF menggunakan URI tree yang diperoleh dari pickFolder().
-const listing = JSON.parse(MySuiteNative.listFiles(treeUri, ""));
-```
-
-## API yang tersedia
-
-### File & penyimpanan
-- `saveFile(base64, fileName, mimeType, relativeFolder)`
-- `readFile(uriOrPath)`
-- `pickFile(mimeType, callbackName)`
-- `pickFiles(mimeType, callbackName)`
-- `pickFolder(callbackName)`
-- `pickImage(callbackName)`, `pickAudio(callbackName)`, `pickVideo(callbackName)`
-- `listFiles(treeUri, relativePath)`
-- `createFolder(treeUri, parentPath, name)`
-- `createDocument(treeUri, parentPath, name, mimeType)`
-- `renameDocument(documentUri, newName)`
-- `deleteDocument(documentUri)`
-- `getFileInfo(uri)`
-- `shareFile(uri, mimeType)`
-- `openFile(uri, mimeType)`
-
-### Sistem
-- `bridgeVersion()`
-- `getAppInfo()`
-- `getDeviceInfo()`
-- `getBatteryInfo()`
-- `getNetworkInfo()`
-- `getStorageInfo()`
-- `setClipboard(text)`
-- `openAppSettings()`
-- `openUrl(url)`
-
-Picker mengirim hasil melalui callback JavaScript yang dipilih. Callback hanya menerima nama fungsi sederhana yang divalidasi.
-
-## Batasan dan catatan penting
-
-- Operasi SAF hanya dapat mengelola file/folder di dalam tree URI yang dipilih pengguna. Ini memang batasan Android, bukan bug.
-- `saveFile` menerima Base64 hingga 32 MB. Untuk file lebih besar, implementasikan streaming khusus; jangan mengirim file besar melalui JavaScript interface.
-- `readFile` membatasi hasil hingga 32 MB agar tidak menghabiskan memori WebView.
-- `saveFile` menyimpan ke koleksi MediaStore yang sesuai untuk Download/Pictures/Movies/Music. Subfolder didukung melalui `relativeFolder`.
-- Android 10+ tidak memerlukan izin all-files untuk menyimpan melalui MediaStore atau mengakses dokumen yang dipilih lewat SAF.
-- Bridge tidak memberikan akses jaringan arbitrer, enkripsi password, pemutar media native, scanner kamera, OCR, konversi format, atau penjadwalan notifikasi. API semacam itu memerlukan desain izin, dependensi, dan pengujian khusus; tidak dibuat sebagai fungsi kosong.
-- Jangan mengekspos bridge ini pada halaman web eksternal. Pertahankan penghapusan `MySuite` pada halaman eksternal dan jangan menambahkan `MySuiteNative` di sana.
-- Sebelum rilis, build dan uji di perangkat Android 7–15, termasuk pembatalan picker, URI tanpa ukuran, folder read-only, nama duplikat, dan kegagalan tulis.
-
-## Kompatibilitas
-`MainActivity.kt` dan bridge lama tidak dihapus. `saveFinanceXls()`, `getData()`, `setData()`, `plugins()`, dan API plugin lama tetap dipakai oleh plugin yang sudah ada.
+Dependensi Code Scanner yang dipakai oleh bridge ditambahkan pada `app/build.gradle.kts`.

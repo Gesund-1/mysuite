@@ -319,28 +319,29 @@ async function exportFinanceXLS(){
  ${sheet('Transaksi',txRows)}
  ${sheet('Budget',budgetRows)}
 </Workbook>`;
-    const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});
-    if(window.MySuite && typeof MySuite.saveFinanceXls === 'function'){
+    const blob=new Blob(['\ufeff',xml],{type:'application/xml;charset=utf-8'});
+    if(window.MySuiteNative && typeof MySuiteNative.saveFile === 'function'){
       const dataUrl=await new Promise((resolve,reject)=>{
         const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Gagal membaca file hasil ekspor'));reader.readAsDataURL(blob);
       });
       const encoded=String(dataUrl).split(',')[1]||'';
-      const saved=MySuite.saveFinanceXls(encoded);
-      toast(`File ${saved || 'finance.xls'} tersimpan di Downloads`);
+      const saved=JSON.parse(MySuiteNative.saveFile(encoded,'finance.xml','application/xml','Download'));
+      if(!saved.ok)throw new Error(saved.error||'Gagal menyimpan file');
+      toast('File finance.xml tersimpan di Downloads');
     }else{
       const url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download='finance.xls';document.body.appendChild(a);a.click();a.remove();
+      a.href=url;a.download='finance.xml';document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),1500);
-      toast('File finance.xls berhasil diekspor');
+      toast('File finance.xml berhasil diekspor');
     }
   }catch(e){toast('Gagal mengekspor: '+e.message,true)}
 }
 function parseFinanceXLS(text){
   const doc=new DOMParser().parseFromString(text,'application/xml');
-  if(doc.querySelector('parsererror'))throw Error('Format XLS tidak terbaca. Gunakan file finance.xls hasil ekspor MySuite.');
+  if(doc.querySelector('parsererror'))throw Error('File bukan Excel XML MySuite. XLS/XLSX biner belum didukung; gunakan finance.xml hasil ekspor MySuite.');
   const ns='urn:schemas-microsoft-com:office:spreadsheet';
   const worksheets=[...doc.getElementsByTagNameNS(ns,'Worksheet')];
-  if(!worksheets.length)throw Error('Sheet Transaksi tidak ditemukan di file XLS.');
+  if(!worksheets.length)throw Error('Sheet Transaksi tidak ditemukan di file Excel XML.');
   const getRows=sheet=>[...sheet.getElementsByTagNameNS(ns,'Row')].map(row=>
     [...row.getElementsByTagNameNS(ns,'Cell')].map(cell=>{
       const data=cell.getElementsByTagNameNS(ns,'Data')[0];
@@ -388,11 +389,11 @@ async function importFinanceXLS(file){
     if(file.size>10*1024*1024)throw Error('Ukuran file maksimal 10 MB.');
     const parsed=parseFinanceXLS(await file.text());
     const total=parsed.transactions.length;
-    if(!confirm(`Impor ${total} transaksi dari finance.xls? Data transaksi dan budget saat ini akan diganti dengan isi file.`))return;
+    if(!confirm(`Impor ${total} transaksi dari file Excel XML? Data transaksi dan budget saat ini akan diganti dengan isi file.`))return;
     await api('/api/import',{method:'POST',body:JSON.stringify(parsed)});
     await Promise.all([loadTransactions(),loadDashboard(),loadAnalytics(),loadBudgets(),loadLogs()]);
     toast(`${total} transaksi berhasil diimpor`);
-  }catch(e){toast('Gagal mengimpor XLS: '+e.message,true)}
+  }catch(e){toast('Gagal mengimpor Excel XML: '+e.message,true)}
   finally{$('#financeXlsInput').value=''}
 }
 const financeXlsInput=$('#financeXlsInput');

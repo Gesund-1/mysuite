@@ -1,1 +1,8 @@
-{"id":"music","name":"Music","version":"1.1.3","api":1}"api":1}
+{
+  "id": "music",
+  "name": "Music",
+  "version": "1.1.3",
+  "api": 1,
+  "description": "Pemutar musik lokal MySuite",
+  "entry": "web/index.html"
+}

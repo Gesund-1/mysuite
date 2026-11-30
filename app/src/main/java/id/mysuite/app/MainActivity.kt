@@ -9,6 +9,7 @@ import android.Manifest
 import android.content.Intent
 import java.io.FileOutputStream
 import java.io.File
+import java.io.ByteArrayInputStream
 import android.provider.MediaStore
 import android.content.ContentValues
 import android.content.res.ColorStateList
@@ -24,6 +25,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.ValueCallback
 import android.widget.Toast
 import android.widget.LinearLayout
@@ -38,6 +41,7 @@ import android.util.Base64
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var nativeBridge: MySuiteNativeBridge
     private lateinit var externalBar: LinearLayout
     private lateinit var externalTitle: TextView
     private lateinit var externalLogo: ImageView
@@ -55,6 +59,7 @@ class MainActivity : Activity() {
         db = Database(this)
         pm = PluginManager(this, db)
         web = WebView(this)
+        nativeBridge = MySuiteNativeBridge(this, web)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(11, 18, 34)) }
         externalBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -104,17 +109,43 @@ class MainActivity : Activity() {
             ): Boolean {
                 fileChooserCallback?.onReceiveValue(null)
                 fileChooserCallback = callback
+                val accepted = params?.acceptTypes.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                val mimeTypes = accepted.filter { it.contains('/') && !it.startsWith('.') }
+                val extensionOnly = accepted.any { it.startsWith('.') }
+                val multiple = params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "audio/*"
-                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    type = when { extensionOnly || mimeTypes.size != 1 -> "*/*"; else -> mimeTypes[0] }
+                    if (!extensionOnly && mimeTypes.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 }
                 return try { startActivityForResult(intent, 42); true }
                 catch (e: Exception) { fileChooserCallback = null; callback?.onReceiveValue(null); false }
             }
         }
-        web.webViewClient = WebViewClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val uri = request?.url ?: return false
+                val scheme = uri.scheme?.lowercase().orEmpty()
+                if (viewingExternalPage) return scheme !in setOf("http", "https", "about", "data", "blob")
+                if (scheme == "http" || scheme == "https") {
+                    Bridge().openBookmarkInApp(uri.toString(), uri.host ?: "Website")
+                    return true
+                }
+                return scheme !in setOf("file", "content", "about", "data", "blob", "javascript")
+            }
+
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                val scheme = request?.url?.scheme?.lowercase()
+                if (!viewingExternalPage && (scheme == "http" || scheme == "https")) {
+                    return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+        }
         web.addJavascriptInterface(Bridge(), "MySuite")
+        web.addJavascriptInterface(nativeBridge, "MySuiteNative")
         showHome()
     }
 
@@ -139,6 +170,7 @@ class MainActivity : Activity() {
         web.settings.allowFileAccess = true
         web.settings.allowContentAccess = true
         web.addJavascriptInterface(Bridge(), "MySuite")
+        web.addJavascriptInterface(nativeBridge, "MySuiteNative")
         web.loadUrl("file:///android_asset/www/index.html")
     }
 
@@ -151,6 +183,7 @@ class MainActivity : Activity() {
         web.settings.allowFileAccess = true
         web.settings.allowContentAccess = true
         web.addJavascriptInterface(Bridge(), "MySuite")
+        web.addJavascriptInterface(nativeBridge, "MySuiteNative")
         if (target != null) web.loadUrl(target) else showHome()
     }
     private fun choosePluginZip(expectedId: String? = null) {
@@ -293,6 +326,7 @@ class MainActivity : Activity() {
                     web.settings.allowFileAccess = true
                     web.settings.allowContentAccess = true
                     web.addJavascriptInterface(Bridge(), "MySuite")
+                    web.addJavascriptInterface(nativeBridge, "MySuiteNative")
                     web.loadUrl(pluginReturnUrl!!)
                 }
             }
@@ -311,6 +345,7 @@ class MainActivity : Activity() {
                 externalBar.visibility = View.VISIBLE
                 // Halaman eksternal tidak diberi akses JavaScript bridge MySuite.
                 web.removeJavascriptInterface("MySuite")
+                web.removeJavascriptInterface("MySuiteNative")
                 web.settings.allowFileAccess = false
                 web.settings.allowContentAccess = false
                 web.loadUrl(uri.toString())
@@ -357,6 +392,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (::nativeBridge.isInitialized && nativeBridge.handleActivityResult(requestCode, resultCode, data)) return
         if (requestCode == 43) {
             if (resultCode == Activity.RESULT_OK && data?.data != null) {
                 val uri = data.data!!
@@ -399,6 +435,13 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Gagal: ${e.message}", Toast.LENGTH_LONG).show()
             showHome()
         }
+    }
+
+    override fun onDestroy() {
+        if (::nativeBridge.isInitialized) nativeBridge.release()
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
+        super.onDestroy()
     }
 
     @Deprecated("Deprecated in Android API")

@@ -83,5 +83,21 @@ $('#apply').onclick=()=>{let d=active(),n=d.nodes.find(x=>x.id===selectedNode),e
 $('#clearSelection').onclick=()=>{selectedNode=selectedEdge=null;render()};
 $('#save').onclick=()=>{persist();toast('Semua diagram disimpan')};
 $('#theme').onclick=()=>{theme=theme==='light'?'dark':'light';document.documentElement.dataset.theme=theme;persist()};
-$('#export').onclick=()=>{let clone=board.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','1200');clone.setAttribute('height','760');clone.querySelectorAll('text').forEach(t=>t.setAttribute('fill',theme==='light'?'#182438':'#e8eef8'));clone.querySelectorAll('line').forEach(l=>{if(l.getAttribute('stroke')==='var(--muted)')l.setAttribute('stroke','#718096');if(l.getAttribute('stroke')==='var(--accent)')l.setAttribute('stroke','#087f8c')});let blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=(active().name.replace(/[^a-z0-9-_]/gi,'_')||'diagram')+'.svg';a.click();URL.revokeObjectURL(u)};
+$('#export').onclick=async()=>{
+ const d=active();if(!d)return;
+ try{
+  const light=theme==='light',colors={'var(--bg)':light?'#f3f6fb':'#0b1220','var(--panel)':light?'#ffffff':'#111c2e','var(--panel2)':light?'#edf2f8':'#17243a','var(--text)':light?'#182438':'#e8eef8','var(--muted)':light?'#61728a':'#9aabc2','var(--line)':light?'#d8e1ec':'#293b55','var(--accent)':light?'#087f8c':'#24b8c7'};
+  const clone=board.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','2400');clone.setAttribute('height','1520');
+  clone.querySelectorAll('*').forEach(el=>['fill','stroke'].forEach(attr=>{let v=el.getAttribute(attr);if(v&&colors[v])el.setAttribute(attr,colors[v])}));
+  clone.querySelectorAll('text').forEach(t=>t.setAttribute('fill',colors['var(--text)']));
+  clone.querySelectorAll('line').forEach(l=>{let v=l.getAttribute('stroke');if(v==='var(--muted)')l.setAttribute('stroke',colors['var(--muted)']);if(v==='var(--accent)')l.setAttribute('stroke',colors['var(--accent)'])});
+  const svg=new XMLSerializer().serializeToString(clone),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'})),img=new Image();
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Gagal merender diagram'));img.src=url});
+  const canvas=document.createElement('canvas');canvas.width=2400;canvas.height=1520;const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Canvas tidak tersedia');ctx.fillStyle=colors['var(--bg)'];ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Gagal membuat PNG')),'image/png'));
+  const safe=(d.name.replace(/[^a-z0-9-_]/gi,'_')||'diagram')+'.png';
+  if(window.MySuiteNative?.saveFile){const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('Gagal membaca PNG'));r.readAsDataURL(blob)});const result=JSON.parse(MySuiteNative.saveFile(data.split(',')[1],safe,'image/png','Download'));if(!result.ok)throw new Error(result.error||'Gagal menyimpan PNG');toast('PNG tersimpan di Downloads')}
+  else{const out=URL.createObjectURL(blob),a=document.createElement('a');a.href=out;a.download=safe;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(out),1500);toast('PNG berhasil diunduh')}
+ }catch(e){toast(e.message||'Gagal mengekspor PNG')}
+};
 restore();document.documentElement.dataset.theme=theme;render();persist();

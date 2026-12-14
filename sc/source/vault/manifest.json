@@ -1,8 +1,0 @@
-{
-  "id": "vault",
-  "name": "Vault",
-  "version": "1.1.2",
-  "api": 1,
-  "description": "Vault offline MySuite",
-  "entry": "web/index.html"
-}

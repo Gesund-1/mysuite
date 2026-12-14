@@ -31,7 +31,16 @@
 - HTML parsing passed for changed plugin pages.
 - Finance local API test passed for duplicate imported IDs and reindexing after deletion.
 - Plugin ZIP archives passed `unzip -t`.
+- Checklist JavaScript passed `node --check` and a mocked native-bridge smoke test for initial save, import callback, and export call.
+- Bundled `migration/checklist.sqlite` passed SQLite `PRAGMA integrity_check` and contains the expected `categories` and `items` tables.
 
 ## Not verified
 - Android Gradle build/device runtime tests were not run in this environment because Gradle/Android SDK are not installed. Install and test the updated APK on-device before relying on native bridge and SAF behavior.
 - Binary `.xls`/`.xlsx` import/export is not implemented; Finance currently uses Excel 2003 XML (`finance.xml`).
+
+## Checklist SQLite
+- Added a private app-owned database at `files/checklist/checklist.sqlite`; the plugin installation folder is not used as the live data location.
+- Checklist reads and writes its categories and tasks through native SQLite transactions. Existing JSON-backed Checklist data is migrated on first launch when no internal SQLite database exists.
+- Import accepts `.sqlite`, `.sqlite3`, or `.db`, checks SQLite integrity and required table/column structure, validates row references and limits, and only swaps the active database after validation succeeds. Failed imports leave the previous database intact.
+- Export copies the active SQLite database to Android Downloads as `checklist.sqlite`.
+- Added import/export controls without changing the existing checklist table and category/task interactions.

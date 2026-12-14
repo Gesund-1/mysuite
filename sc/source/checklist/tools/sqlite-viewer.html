@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQLite Viewer - sql.js</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: #181825;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #313244;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 16px; font-weight: 600; color: #cba6f7; }
+  button, label.file-btn {
+    background: #313244;
+    color: #cdd6f4;
+    border: 1px solid #45475a;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.15s;
+  }
+  button:hover, label.file-btn:hover { background: #45475a; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  input[type="file"] { display: none; }
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+  .sidebar {
+    width: 260px;
+    background: #181825;
+    border-right: 1px solid #313244;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #7f849c;
+    padding: 10px 14px 6px;
+  }
+  .table-list {
+    overflow-y: auto;
+    flex: 1;
+    padding-bottom: 10px;
+  }
+  .table-item {
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-left: 2px solid transparent;
+  }
+  .table-item:hover { background: #1e1e2e; }
+  .table-item.active {
+    background: #313244;
+    border-left-color: #cba6f7;
+    color: #cba6f7;
+  }
+  .table-item .icon { opacity: 0.6; font-size: 11px; }
+  .table-item .count {
+    margin-left: auto;
+    font-size: 11px;
+    color: #6c7086;
+    background: #11111b;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tabs {
+    display: flex;
+    background: #181825;
+    border-bottom: 1px solid #313244;
+  }
+  .tab {
+    padding: 8px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    color: #7f849c;
+  }
+  .tab.active { color: #cba6f7; border-bottom-color: #cba6f7; }
+  .panel {
+    flex: 1;
+    overflow: auto;
+    display: none;
+  }
+  .panel.active { display: flex; flex-direction: column; }
+  /* SQL editor */
+  .sql-editor {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .editor-wrap {
+    position: relative;
+    height: 40%;
+    min-height: 120px;
+    border-bottom: 1px solid #313244;
+  }
+  #sqlInput {
+    width: 100%;
+    height: 100%;
+    background: #1e1e2e;
+    color: #a6e3a1;
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 12px;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .editor-actions {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #181825;
+    border-bottom: 1px solid #313244;
+    align-items: center;
+  }
+  .editor-actions .hint { font-size: 12px; color: #6c7086; margin-left: auto; }
+  .result-area {
+    flex: 1;
+    overflow: auto;
+  }
+  /* Data table */
+  .table-view { overflow: auto; height: 100%; }
+  .data-table {
+    border-collapse: collapse;
+    font-size: 13px;
+    width: max-content;
+    min-width: 100%;
+  }
+  .data-table th {
+    background: #181825;
+    color: #cba6f7;
+    text-align: left;
+    padding: 8px 12px;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    border-bottom: 1px solid #313244;
+    white-space: nowrap;
+  }
+  .data-table th .type {
+    font-size: 10px;
+    color: #6c7086;
+    font-weight: normal;
+    margin-left: 4px;
+  }
+  .data-table th .pk { color: #f9e2af; }
+  .data-table td {
+    padding: 6px 12px;
+    border-bottom: 1px solid #252535;
+    max-width: 400px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #cdd6f4;
+  }
+  .data-table tr:hover td { background: #252535; }
+  .data-table td.null { color: #585b70; font-style: italic; }
+  .data-table td.num { color: #fab387; }
+  .data-table td.blob { color: #f38ba8; }
+  .row-num { color: #585b70; font-size: 11px; user-select: none; }
+  .empty-state {
+    padding: 40px;
+    text-align: center;
+    color: #6c7086;
+    font-size: 14px;
+  }
+  .empty-state code { color: #a6e3a1; background: #181825; padding: 2px 6px; border-radius: 4px; }
+  .status {
+    padding: 4px 12px;
+    background: #181825;
+    border-top: 1px solid #313244;
+    font-size: 12px;
+    color: #7f849c;
+    display: flex;
+    gap: 16px;
+  }
+  .error {
+    color: #f38ba8;
+    background: #2a1a20;
+    padding: 10px 12px;
+    font-family: monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+  }
+  .schema-panel { padding: 16px; }
+  .schema-panel pre {
+    background: #181825;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #a6e3a1;
+    overflow-x: auto;
+    margin-bottom: 12px;
+    font-family: 'SF Mono', Monaco, monospace;
+  }
+  .schema-panel h3 { font-size: 13px; color: #cba6f7; margin: 12px 0 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🗄️ SQLite Viewer</h1>
+  <label class="file-btn">
+    📂 Buka File .sqlite / .db
+    <input type="file" id="fileInput" accept=".sqlite,.db,.sqlite3,.db3,application/x-sqlite3">
+  </label>
+  <button id="btnCreate" disabled>➕ Buat DB Baru</button>
+  <button id="btnExport" disabled>💾 Export .sqlite</button>
+  <span id="fileName" style="color:#7f849c;font-size:13px;"></span>
+</header>
+
+<div class="main">
+  <aside class="sidebar">
+    <h2>Tabel</h2>
+    <div class="table-list" id="tableList">
+      <div class="empty-state" style="padding:20px;">Belum ada database</div>
+    </div>
+  </aside>
+
+  <div class="content">
+    <div class="tabs">
+      <div class="tab active" data-tab="data">📊 Data</div>
+      <div class="tab" data-tab="sql">⌨️ SQL</div>
+      <div class="tab" data-tab="schema">📋 Schema</div>
+    </div>
+
+    <div class="panel active" id="panel-data">
+      <div class="table-view" id="dataView">
+        <div class="empty-state">Pilih tabel di sidebar untuk melihat data.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-sql">
+      <div class="sql-editor">
+        <div class="editor-wrap">
+          <textarea id="sqlInput" placeholder="SELECT * FROM ... ;" spellcheck="false"></textarea>
+        </div>
+        <div class="editor-actions">
+          <button id="btnRun">▶ Jalankan (Ctrl+Enter)</button>
+          <span class="hint">Pisahkan multiple statement dengan ;</span>
+        </div>
+        <div class="result-area" id="sqlResult">
+          <div class="empty-state">Hasil query akan muncul di sini.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-schema">
+      <div class="schema-panel" id="schemaView">
+        <div class="empty-state">Pilih tabel di sidebar.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="status">
+  <span id="statusText">Siap. Muat file SQLite atau buat database baru.</span>
+</div>
+
+<script>
+// ============ STATE ============
+let db = null;
+let SQL = null;
+let currentTable = null;
+let tables = []; // {name, type, sql}
+
+// ============ INIT ============
+initSqlJs({
+  locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${file}`
+}).then(mod => {
+  SQL = mod;
+  document.getElementById('btnCreate').disabled = false;
+  setStatus('sql.js siap. Muat file SQLite atau buat database baru.');
+}).catch(err => {
+  setStatus('Gagal memuat sql.js: ' + err.message);
+});
+
+function setStatus(msg) {
+  document.getElementById('statusText').textContent = msg;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+
+// ============ LOAD FILE ============
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    setStatus('Membaca file...');
+    const buf = await file.arrayBuffer();
+    db = new SQL.Database(new Uint8Array(buf));
+    document.getElementById('fileName').textContent = '📄 ' + file.name;
+    refreshTables();
+    setStatus(`Database "${file.name}" dimuat (${(file.size/1024).toFixed(1)} KB)`);
+  } catch (err) {
+    setStatus('Error: ' + err.message);
+    alert('Gagal membuka file: ' + err.message);
+  }
+  e.target.value = '';
+});
+
+// ============ CREATE DB ============
+document.getElementById('btnCreate').addEventListener('click', () => {
+  db = new SQL.Database();
+  document.getElementById('fileName').textContent = '📄 (database baru)';
+  document.getElementById('btnExport').disabled = false;
+  refreshTables();
+  document.getElementById('sqlInput').value =
+    'CREATE TABLE contoh (id INTEGER PRIMARY KEY, nama TEXT, umur INTEGER);\n' +
+    "INSERT INTO contoh (nama, umur) VALUES ('Budi', 25), ('Siti', 30);";
+  switchTab('sql');
+  setStatus('Database baru dibuat. Jalankan SQL untuk menambah tabel.');
+});
+
+// ============ EXPORT ============
+document.getElementById('btnExport').addEventListener('click', () => {
+  if (!db) return;
+  const data = db.export();
+  const blob = new Blob([data], { type: 'application/x-sqlite3' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'database.sqlite';
+  a.click();
+  URL.revokeObjectURL(url);
+  setStatus('File diexport.');
+});
+
+// ============ TABLES ============
+function refreshTables() {
+  tables = [];
+  if (db) {
+    try {
+      const res = db.exec(
+        "SELECT name, type, sql FROM sqlite_master " +
+        "WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name"
+      );
+      if (res.length && res[0].values.length) {
+        tables = res[0].values.map(([name, type, sql]) => ({ name, type, sql }));
+      }
+    } catch (err) {
+      setStatus('Error membaca tabel: ' + err.message);
+    }
+  }
+  renderTableList();
+  document.getElementById('btnExport').disabled = !db;
+}
+
+function renderTableList() {
+  const list = document.getElementById('tableList');
+  if (!tables.length) {
+    list.innerHTML = '<div class="empty-state" style="padding:20px;">' +
+      (db ? 'Tidak ada tabel' : 'Belum ada database') + '</div>';
+    return;
+  }
+  list.innerHTML = tables.map(t => {
+    let count = '';
+    try {
+      const r = db.exec(`SELECT COUNT(*) FROM "${t.name.replace(/"/g,'""')}"`);
+      if (r.length) count = r[0].values[0][0];
+    } catch (e) { /* ignore */ }
+    return `<div class="table-item" data-name="${escapeHtml(t.name)}">
+      <span class="icon">${t.type === 'view' ? '👁' : '▦'}</span>
+      <span>${escapeHtml(t.name)}</span>
+      <span class="count">${count}</span>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.table-item').forEach(el => {
+    el.addEventListener('click', () => selectTable(el.dataset.name));
+  });
+}
+
+function selectTable(name) {
+  currentTable = name;
+  document.querySelectorAll('.table-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.name === name);
+  });
+  renderTableData(name);
+  renderSchema(name);
+  // default: tab data
+  switchTab('data');
+}
+
+// ============ DATA VIEW ============
+function renderTableData(name) {
+  const view = document.getElementById('dataView');
+  try {
+    const safeName = name.replace(/"/g, '""');
+    // Ambil info kolom via PRAGMA
+    let colInfo = [];
+    try {
+      const p = db.exec(`PRAGMA table_info("${safeName}")`);
+      if (p.length) {
+        colInfo = p[0].values.map(v => ({
+          name: v[1], type: v[2], pk: v[5] === 1
+        }));
+      }
+    } catch (e) { /* ignore */ }
+
+    const res = db.exec(`SELECT * FROM "${safeName}" LIMIT 500`);
+    if (!res.length) {
+      view.innerHTML = '<div class="empty-state">Tabel kosong.</div>';
+      return;
+    }
+    const { columns, values } = res[0];
+
+    // Map kolom ke info
+    const infoMap = {};
+    colInfo.forEach(c => infoMap[c.name] = c);
+
+    let html = '<table class="data-table"><thead><tr>';
+    html += '<th class="row-num">#</th>';
+    for (const col of columns) {
+      const info = infoMap[col];
+      const pk = info && info.pk ? ' pk' : '';
+      const type = info && info.type ? ` <span class="type">${escapeHtml(info.type)}</span>` : '';
+      html += `<th><span class="${pk}">${escapeHtml(col)}</span>${type}</th>`;
+    }
+    html += '</tr></thead><tbody>';
+
+    for (let i = 0; i < values.length; i++) {
+      html += '<tr>';
+      html += `<td class="row-num">${i + 1}</td>`;
+      for (const val of values[i]) {
+        html += renderCell(val);
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+
+    if (values.length >= 500) {
+      html += '<div class="empty-state" style="padding:12px;">Menampilkan 500 baris pertama.</div>';
+    }
+    view.innerHTML = html;
+  } catch (err) {
+    view.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function renderCell(val) {
+  if (val === null) return '<td class="null">NULL</td>';
+  if (val instanceof Uint8Array) {
+    return `<td class="blob">[BLOB ${val.length} bytes]</td>`;
+  }
+  if (typeof val === 'number') {
+    return `<td class="num">${val}</td>`;
+  }
+  return `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+}
+
+// ============ SCHEMA VIEW ============
+function renderSchema(name) {
+  const view = document.getElementById('schemaView');
+  const t = tables.find(t => t.name === name);
+  if (!t) {
+    view.innerHTML = '<div class="empty-state">Pilih tabel di sidebar.</div>';
+    return;
+  }
+  let html = `<h3>${t.type === 'view' ? '👁 View' : '▦ Tabel'}: ${escapeHtml(t.name)}</h3>`;
+  html += `<pre>${escapeHtml(t.sql || '(tidak ada SQL)')}</pre>`;
+
+  // Kolom
+  try {
+    const safeName = t.name.replace(/"/g, '""');
+    const p = db.exec(`PRAGMA table_info("${safeName}")`);
+    if (p.length) {
+      html += '<h3>Kolom</h3>';
+      html += '<table class="data-table" style="width:auto;"><thead><tr>' +
+        '<th>cid</th><th>name</th><th>type</th><th>notnull</th><th>dflt</th><th>pk</th>' +
+        '</tr></thead><tbody>';
+      for (const r of p[0].values) {
+        html += `<tr><td>${r[0]}</td><td>${escapeHtml(r[1])}</td><td>${escapeHtml(r[2]||'')}</td>` +
+          `<td>${r[3]}</td><td>${r[4]===null?'':escapeHtml(String(r[4]))}</td><td>${r[5]}</td></tr>`;
+      }
+      html += '</tbody></table>';
+    }
+    // Index
+    const idx = db.exec(`PRAGMA index_list("${safeName}")`);
+    if (idx.length && idx[0].values.length) {
+      html += '<h3>Index</h3>';
+      html += '<table class="data-table" style="width:auto;"><thead><tr>' +
+        '<th>name</th><th>unique</th><th>origin</th></tr></thead><tbody>';
+      for (const r of idx[0].values) {
+        html += `<tr><td>${escapeHtml(r[1])}</td><td>${r[2]}</td><td>${escapeHtml(r[3]||'')}</td></tr>`;
+      }
+      html += '</tbody></table>';
+    }
+  } catch (e) { /* ignore */ }
+
+  view.innerHTML = html;
+}
+
+// ============ SQL EXECUTION ============
+document.getElementById('btnRun').addEventListener('click', runSql);
+document.getElementById('sqlInput').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    runSql();
+  }
+});
+
+function runSql() {
+  if (!db) {
+    alert('Muat atau buat database terlebih dahulu.');
+    return;
+  }
+  const sql = document.getElementById('sqlInput').value.trim();
+  if (!sql) return;
+  const out = document.getElementById('sqlResult');
+  const start = performance.now();
+  let html = '';
+  let affectedTotal = 0;
+  let queryCount = 0;
+  let lastSelect = null;
+
+  try {
+    // exec() menjalankan multiple statement sekaligus
+    const results = db.exec(sql);
+    queryCount = results.length;
+    for (const r of results) {
+      lastSelect = r;
+      html += renderSqlResult(r);
+    }
+    // hitung perubahan via changes()
+    try {
+      const ch = db.exec('SELECT changes()');
+      if (ch.length) affectedTotal = ch[0].values[0][0];
+    } catch(e) {}
+    if (!html) {
+      html = `<div class="empty-state">Query berhasil. ${affectedTotal} baris terpengaruh.</div>`;
+    }
+    out.innerHTML = html;
+    const ms = (performance.now() - start).toFixed(1);
+    setStatus(`Query OK — ${results.length} result set, ${ms} ms`);
+    // Refresh tabel jika ada DDL
+    if (/\b(create|drop|alter|rename)\b/i.test(sql)) {
+      refreshTables();
+    }
+  } catch (err) {
+    out.innerHTML = `<div class="error">❌ ${escapeHtml(err.message)}</div>`;
+    setStatus('Error SQL: ' + err.message);
+  }
+}
+
+function renderSqlResult(r) {
+  if (!r.columns || !r.columns.length) {
+    return '';
+  }
+  let html = '<table class="data-table"><thead><tr>';
+  html += '<th class="row-num">#</th>';
+  for (const c of r.columns) html += `<th>${escapeHtml(c)}</th>`;
+  html += '</tr></thead><tbody>';
+  for (let i = 0; i < r.values.length; i++) {
+    html += `<tr><td class="row-num">${i+1}</td>`;
+    for (const v of r.values[i]) html += renderCell(v);
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  html += `<div class="empty-state" style="padding:8px;text-align:left;">${r.values.length} baris</div>`;
+  return html;
+}
+
+// ============ TABS ============
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  // update schema kalau perlu
+  if (name === 'schema' && currentTable) renderSchema(currentTable);
+}
+</script>
+</body>
+</html>

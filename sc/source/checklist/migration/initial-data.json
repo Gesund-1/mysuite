@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "categories": [
+    {
+      "id": 1,
+      "name": "1"
+    },
+    {
+      "id": 2,
+      "name": "2"
+    }
+  ],
+  "items": [
+    {
+      "id": 1,
+      "category_id": 1,
+      "content": "1",
+      "checked": 1
+    },
+    {
+      "id": 2,
+      "category_id": 1,
+      "content": "2",
+      "checked": 0
+    },
+    {
+      "id": 3,
+      "category_id": 1,
+      "content": "3",
+      "checked": 1
+    },
+    {
+      "id": 4,
+      "category_id": 2,
+      "content": "1",
+      "checked": 0
+    },
+    {
+      "id": 6,
+      "category_id": 2,
+      "content": "2",
+      "checked": 1
+    },
+    {
+      "id": 7,
+      "category_id": 2,
+      "content": "3",
+      "checked": 1
+    }
+  ],
+  "nextCategoryId": 3,
+  "nextItemId": 8
+}

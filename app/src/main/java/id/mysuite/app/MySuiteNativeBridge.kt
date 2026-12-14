@@ -3,6 +3,7 @@ package id.mysuite.app
 import android.app.*
 import android.content.*
 import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Rect
@@ -42,6 +43,8 @@ class MySuiteNativeBridge(
         const val PICK_FOLDER = 8103
         const val CAPTURE_IMAGE = 8104
         const val PICK_MEDIA = 8105
+        const val PICK_CHECKLIST_DB = 8110
+        private const val MAX_CHECKLIST_DB_BYTES = 64L * 1024 * 1024
         private const val MAX_BYTES = 32 * 1024 * 1024
         private const val KEY_ALIAS = "mysuite.bridge.aes.v1"
     }
@@ -58,13 +61,153 @@ class MySuiteNativeBridge(
         val safe = callback.filter { it.isLetterOrDigit() || it == '_' }
         if (safe.isBlank()) return
         activity.runOnUiThread {
-            web.evaluateJavascript("window.MySuiteNative && window.MySuiteNative.$safe(${JSONObject.quote(payload)})", null)
+            web.evaluateJavascript("if(typeof window.$safe==='function'){window.$safe(${JSONObject.quote(payload)});}else if(window.MySuiteNative&&typeof window.MySuiteNative.$safe==='function'){window.MySuiteNative.$safe(${JSONObject.quote(payload)});}", null)
         }
     }
 
     private fun fail(e: Exception) = result(false, error = e.message ?: "Operasi gagal")
 
     @JavascriptInterface fun bridgeVersion() = "2.0.0"
+
+    // CHECKLIST: database SQLite aktif disimpan di area privat MySuite, bukan di folder plugin.
+    private fun checklistDatabaseFile(): File = File(activity.filesDir, "checklist/checklist.sqlite").apply {
+        parentFile?.mkdirs()
+    }
+
+    private fun openChecklistDatabase(file: File): SQLiteDatabase {
+        file.parentFile?.mkdirs()
+        val db = SQLiteDatabase.openOrCreateDatabase(file, null)
+        db.execSQL("PRAGMA foreign_keys=ON")
+        db.execSQL("CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, category_id INTEGER NOT NULL, content TEXT NOT NULL, checked INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(category_id) REFERENCES categories(id) ON DELETE CASCADE)")
+        return db
+    }
+
+    private fun checklistStateFromDatabase(file: File): JSONObject {
+        val db = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+        try {
+            val integrity = db.rawQuery("PRAGMA integrity_check", null).use { c -> if (c.moveToFirst()) c.getString(0) else "" }
+            require(integrity.equals("ok", ignoreCase = true)) { "Database SQLite rusak" }
+            val tables = mutableSetOf<String>()
+            db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use { c -> while (c.moveToNext()) tables.add(c.getString(0)) }
+            require("categories" in tables && "items" in tables) { "Format checklist.sqlite tidak dikenali" }
+            fun columns(table: String): Set<String> {
+                val out = mutableSetOf<String>()
+                db.rawQuery("PRAGMA table_info($table)", null).use { c -> while (c.moveToNext()) out.add(c.getString(1)) }
+                return out
+            }
+            require(columns("categories").containsAll(setOf("id", "name"))) { "Kolom categories tidak lengkap" }
+            require(columns("items").containsAll(setOf("id", "category_id", "content", "checked"))) { "Kolom items tidak lengkap" }
+            val categories = JSONArray()
+            val categoryIds = mutableSetOf<Long>()
+            db.rawQuery("SELECT id,name FROM categories ORDER BY id", null).use { c ->
+                require(c.count <= 10000) { "Terlalu banyak kategori" }
+                while (c.moveToNext()) {
+                    val id = c.getLong(0); val name = c.getString(1)?.trim().orEmpty()
+                    require(id > 0 && name.isNotEmpty() && name.length <= 500 && categoryIds.add(id)) { "Data kategori tidak valid" }
+                    categories.put(JSONObject().put("id", id).put("name", name))
+                }
+            }
+            val items = JSONArray()
+            val itemIds = mutableSetOf<Long>()
+            db.rawQuery("SELECT id,category_id,content,checked FROM items ORDER BY id", null).use { c ->
+                require(c.count <= 50000) { "Terlalu banyak tugas" }
+                while (c.moveToNext()) {
+                    val id = c.getLong(0); val categoryId = c.getLong(1); val content = c.getString(2)?.trim().orEmpty()
+                    require(id > 0 && itemIds.add(id) && categoryId in categoryIds && content.isNotEmpty() && content.length <= 5000) { "Data tugas tidak valid" }
+                    items.put(JSONObject().put("id", id).put("category_id", categoryId).put("content", content).put("checked", if (c.getInt(3) == 0) 0 else 1))
+                }
+            }
+            return JSONObject().put("schema", 1).put("categories", categories).put("items", items)
+                .put("nextCategoryId", (categoryIds.maxOrNull() ?: 0L) + 1L)
+                .put("nextItemId", (itemIds.maxOrNull() ?: 0L) + 1L)
+        } finally { db.close() }
+    }
+
+    @JavascriptInterface fun checklistLoad(): String = try {
+        val file = checklistDatabaseFile()
+        if (!file.isFile) JSONObject().put("ok", true).put("data", JSONObject.NULL).toString()
+        else result(true, checklistStateFromDatabase(file))
+    } catch (e: Exception) { fail(e) }
+
+    @JavascriptInterface fun checklistSave(stateJson: String): String = try {
+        require(stateJson.length <= 8 * 1024 * 1024) { "Data checklist terlalu besar" }
+        val state = JSONObject(stateJson)
+        val categories = state.optJSONArray("categories") ?: JSONArray()
+        val items = state.optJSONArray("items") ?: JSONArray()
+        require(categories.length() <= 10000 && items.length() <= 50000) { "Jumlah data checklist melebihi batas" }
+        val ids = mutableSetOf<Long>()
+        val categoryRows = ArrayList<Pair<Long, String>>()
+        for (i in 0 until categories.length()) {
+            val row = categories.getJSONObject(i); val id = row.getLong("id"); val name = row.getString("name").trim()
+            require(id > 0 && ids.add(id) && name.isNotEmpty() && name.length <= 500) { "Data kategori tidak valid" }
+            categoryRows.add(id to name)
+        }
+        val itemIds = mutableSetOf<Long>()
+        val itemRows = ArrayList<Triple<Long, Long, Pair<String, Int>>>()
+        for (i in 0 until items.length()) {
+            val row = items.getJSONObject(i); val id = row.getLong("id"); val categoryId = row.getLong("category_id")
+            val content = row.getString("content").trim(); val checked = if (row.optInt("checked") == 0) 0 else 1
+            require(id > 0 && itemIds.add(id) && categoryId in ids && content.isNotEmpty() && content.length <= 5000) { "Data tugas tidak valid" }
+            itemRows.add(Triple(id, categoryId, content to checked))
+        }
+        val db = openChecklistDatabase(checklistDatabaseFile())
+        try {
+            db.beginTransaction()
+            try {
+                db.delete("items", null, null); db.delete("categories", null, null)
+                val catValues = ContentValues()
+                categoryRows.forEach { (id, name) -> catValues.clear(); catValues.put("id", id); catValues.put("name", name); db.insertOrThrow("categories", null, catValues) }
+                val itemValues = ContentValues()
+                itemRows.forEach { (id, categoryId, detail) -> itemValues.clear(); itemValues.put("id", id); itemValues.put("category_id", categoryId); itemValues.put("content", detail.first); itemValues.put("checked", detail.second); db.insertOrThrow("items", null, itemValues) }
+                db.setTransactionSuccessful()
+            } finally { db.endTransaction() }
+        } finally { db.close() }
+        result(true, JSONObject().put("saved", true))
+    } catch (e: Exception) { fail(e) }
+
+    @JavascriptInterface fun checklistImport(callback: String) {
+        pendingCallback = callback
+        activity.runOnUiThread {
+            try {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "application/vnd.sqlite3", "application/x-sqlite3", "application/x-sqlite"))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                activity.startActivityForResult(intent, PICK_CHECKLIST_DB)
+            } catch (e: Exception) { js(callback, fail(e)) }
+        }
+    }
+
+    @JavascriptInterface fun checklistExport(): String = try {
+        val source = checklistDatabaseFile()
+        require(source.isFile) { "Database Checklist belum tersedia" }
+        // Pastikan file dapat dibuka dan valid sebelum diekspor.
+        checklistStateFromDatabase(source)
+        val name = "checklist.sqlite"
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/vnd.sqlite3")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = activity.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("Tidak dapat membuat file di Downloads")
+            try {
+                activity.contentResolver.openOutputStream(uri)?.use { out -> source.inputStream().use { it.copyTo(out) } } ?: error("Tidak dapat menulis file ekspor")
+                values.clear(); values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                activity.contentResolver.update(uri, values, null, null)
+            } catch (e: Exception) { activity.contentResolver.delete(uri, null, null); throw e }
+            result(true, JSONObject().put("name", name).put("uri", uri.toString()))
+        } else {
+            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            if (!dir.exists()) dir.mkdirs()
+            val target = File(dir, name)
+            source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+            result(true, JSONObject().put("name", name).put("path", target.absolutePath))
+        }
+    } catch (e: Exception) { fail(e) }
 
     // FILE SYSTEM / IMPORT / EXPORT
     @JavascriptInterface fun saveFile(base64: String, fileName: String, mime: String, folder: String): String {
@@ -147,12 +290,46 @@ class MySuiteNativeBridge(
     }
 
     fun handleActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode !in setOf(PICK_FILE, PICK_FILES, PICK_FOLDER, CAPTURE_IMAGE, PICK_MEDIA)) return false
+        if (requestCode !in setOf(PICK_FILE, PICK_FILES, PICK_FOLDER, CAPTURE_IMAGE, PICK_MEDIA, PICK_CHECKLIST_DB)) return false
         if (resultCode != Activity.RESULT_OK || data == null && requestCode != CAPTURE_IMAGE) {
             js(pendingCallback, result(false, error = "Dibatalkan")); return true
         }
         try {
             when (requestCode) {
+                PICK_CHECKLIST_DB -> {
+                    val uri = data?.data ?: error("File database tidak dipilih")
+                    val name = describeUri(uri).optString("name").lowercase()
+                    require(name.endsWith(".sqlite") || name.endsWith(".db") || name.endsWith(".sqlite3")) { "Pilih file .sqlite yang valid" }
+                    val dir = File(activity.filesDir, "checklist").apply { mkdirs() }
+                    val temp = File(dir, "checklist.import-${System.currentTimeMillis()}.tmp")
+                    val active = File(dir, "checklist.sqlite")
+                    val backup = File(dir, "checklist.previous.tmp")
+                    try {
+                        activity.contentResolver.openInputStream(uri)?.use { input ->
+                            temp.outputStream().use { output ->
+                                val buffer = ByteArray(8192); var total = 0L
+                                while (true) {
+                                    val count = input.read(buffer); if (count < 0) break
+                                    total += count; require(total <= MAX_CHECKLIST_DB_BYTES) { "Database melebihi batas 64 MB" }
+                                    output.write(buffer, 0, count)
+                                }
+                            }
+                        } ?: error("File database tidak dapat dibaca")
+                        val importedState = checklistStateFromDatabase(temp)
+                        if (backup.exists()) backup.delete()
+                        if (active.exists()) require(active.renameTo(backup)) { "Tidak dapat mengamankan database lama" }
+                        if (!temp.renameTo(active)) {
+                            if (backup.exists()) backup.renameTo(active)
+                            error("Gagal mengaktifkan database baru")
+                        }
+                        backup.delete()
+                        js(pendingCallback, result(true, importedState))
+                    } catch (e: Exception) {
+                        temp.delete()
+                        if (!active.exists() && backup.exists()) backup.renameTo(active)
+                        throw e
+                    }
+                }
                 PICK_FOLDER -> {
                     val uri = data?.data ?: error("Folder tidak dipilih")
                     val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)

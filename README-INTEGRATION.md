@@ -26,3 +26,6 @@
 Operasi File Manager memakai Storage Access Framework. Pengguna harus memilih folder dan memberi izin; aplikasi tidak boleh menganggap dirinya otomatis memiliki akses penuh ke `/storage/emulated/0`. Sebagian format Office/PDF dibuka melalui aplikasi Android yang tersedia.
 
 Dependensi Code Scanner yang dipakai oleh bridge ditambahkan pada `app/build.gradle.kts`.
+
+### Checklist SQLite bridge
+Checklist uses `MySuiteNative.checklistLoad()`, `checklistSave(json)`, `checklistImport(callback)`, and `checklistExport()`. Its active database is stored under the app-private `files/checklist/checklist.sqlite` path and is independent of plugin installation/update paths.

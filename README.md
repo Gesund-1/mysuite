@@ -30,7 +30,7 @@ Plugin MySuite tersedia dalam format ZIP.
 [Download Vault](https://github.com/Gesund-1/mysuite/blob/main/plugin/Vault.zip?raw=1)
 
 ### Finance
-[Download QR Studio](https://github.com/Gesund-1/mysuite/blob/main/plugin/Finance.zip?raw=1)
+[Download Finance](https://github.com/Gesund-1/mysuite/blob/main/plugin/Finance.zip?raw=1)
 
 
 ### QR Studio

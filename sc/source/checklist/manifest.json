@@ -1,8 +1,0 @@
-{
-  "id": "checklist",
-  "name": "Checklist",
-  "version": "1.0.0",
-  "api": 1,
-  "description": "Workspace Checklist dengan kategori dan daftar tugas",
-  "entry": "web/index.html"
-}

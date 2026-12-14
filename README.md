@@ -1,3 +1,4 @@
+
 # MySuite
 
 **Versi 1.1.4**
@@ -20,35 +21,28 @@ MySuite adalah aplikasi Android modular yang mengintegrasikan berbagai kebutuhan
 
 ## Download Plugin
 
-Plugin MySuite tersedia dalam format ZIP. Klik tautan di bawah untuk mengunduh langsung.
+Plugin MySuite tersedia dalam format ZIP.
 
 ### Music
-
-[Download Music](https://github.com/Gesund-1/mysuite/raw/main/plugin/Music.zip)
+[Download Music](https://github.com/Gesund-1/mysuite/blob/main/plugin/Music.zip?raw=1)
 
 ### Vault
-
-[Download Vault](https://github.com/Gesund-1/mysuite/raw/main/plugin/Vault.zip)
+[Download Vault](https://github.com/Gesund-1/mysuite/blob/main/plugin/Vault.zip?raw=1)
 
 ### Finance
-
-[Download Finance](https://github.com/Gesund-1/mysuite/raw/main/plugin/Finance.zip)
+**Status: Dalam pengembangan**
 
 ### QR Studio
-
-[Download QR Studio](https://github.com/Gesund-1/mysuite/raw/main/plugin/QR-Studio.zip)
+[Download QR Studio](https://github.com/Gesund-1/mysuite/blob/main/plugin/QR-Studio.zip?raw=1)
 
 ### Diagram Studio
-
-[Download Diagram Studio](https://github.com/Gesund-1/mysuite/raw/main/plugin/Diagram-Studio.zip)
+[Download Diagram Studio](https://github.com/Gesund-1/mysuite/blob/main/plugin/Diagram-Studio.zip?raw=1)
 
 ### Calendar Planner
-
-[Download Calendar Planner](https://github.com/Gesund-1/mysuite/raw/main/plugin/Calendar-Planner.zip)
+[Download Calendar Planner](https://github.com/Gesund-1/mysuite/blob/main/plugin/Calendar-Planner.zip?raw=1)
 
 ### Checklist
-
-[Download Checklist](https://github.com/Gesund-1/mysuite/raw/main/plugin/Checklist.zip)
+[Download Checklist](https://github.com/Gesund-1/mysuite/blob/main/plugin/Checklist.zip?raw=1)
 
 ---
 
